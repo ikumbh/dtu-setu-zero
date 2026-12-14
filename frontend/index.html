@@ -1,0 +1,1479 @@
+<!DOCTYPE html>
+<!--
+  DTU SETU-ZERO — High-Concurrency Course Registration Portal
+  Built on the Folio editorial design system with all 7 WCAG 2.2 AA colour themes.
+-->
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#6C50F6">
+  <script>
+    (function () {
+      var ids = ['lavender-press','newsprint','night-edition','gazette-mono','swiss-poster','forest-ochre','riso-pastel'];
+      var t = 'lavender-press';
+      try { var s = localStorage.getItem('folio.theme.v1'); if (ids.indexOf(s) > -1) t = s; } catch (e) {}
+      document.documentElement.setAttribute('data-theme', t);
+    })();
+  </script>
+  <title>DTU SETU-ZERO — Course Registration Portal</title>
+  <meta name="description" content="High-concurrency course registration portal for Delhi Technological University featuring interactive Student Pass, 24-course catalog, live seat waffle matrices, slot clash detection, 7 WCAG AA themes, and Redis-backed API wiring.">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="DTU SETU-ZERO">
+  <meta property="og:title" content="DTU SETU-ZERO — Course Registration Portal">
+  <meta property="og:description" content="High-concurrency course registration portal for Delhi Technological University featuring interactive Student Pass, 24-course catalog, live seat waffle matrices, and slot clash detection.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --band-hairline: color-mix(in srgb, var(--white) 45%, transparent);
+      --band-rule: color-mix(in srgb, var(--white) 25%, transparent);
+      --band-progress: color-mix(in srgb, var(--white) 60%, transparent);
+      --grid-line: color-mix(in srgb, var(--violet) 15%, transparent);
+      --scrim: color-mix(in srgb, var(--ink) 38%, transparent);
+      color-scheme: light;
+
+      --font-sans: "Geist", "Inter", "Helvetica Neue", Arial, system-ui, sans-serif;
+      --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+      --t-numeral: clamp(96px, 13vw, 232px);
+      --t-display: clamp(40px, 4.6vw, 72px);
+      --t-h2: clamp(30px, 3.2vw, 50px);
+      --t-kpi: clamp(36px, 3.8vw, 60px);
+      --t-h3: 22px;
+      --t-lede: clamp(16px, 1.35vw, 19px);
+      --t-body: 15px;
+      --t-label: 13px;
+      --t-micro: 11px;
+
+      --s-1: 4px;
+      --s-2: 8px;
+      --s-3: 16px;
+      --s-4: 24px;
+      --s-5: 32px;
+      --s-6: 48px;
+      --s-7: 64px;
+      --s-8: 96px;
+      --s-9: 128px;
+
+      --gutter: 24px;
+      --outer-margin: clamp(20px, 4vw, 64px);
+      --container-max: 1440px;
+
+      --ease-out: cubic-bezier(0.2, 0, 0, 1);
+      --ease-in-out: cubic-bezier(0.7, 0, 0.2, 1);
+      --ease-std: cubic-bezier(0.4, 0, 0.2, 1);
+      --d-1: 120ms;
+      --d-2: 240ms;
+      --d-3: 600ms;
+      --d-4: 900ms;
+    }
+
+    :root[data-theme="night-edition"] {
+      --scrim: color-mix(in srgb, #000000 62%, transparent);
+      color-scheme: dark;
+    }
+
+    /* ── 7 Curated WCAG 2.2 AA Theme Blocks (Preserved Verbatim) ── */
+    :root,
+    :root[data-theme="lavender-press"],
+    [data-swatch="lavender-press"] {
+      --paper: #E8E6EF;
+      --paper-raised: #F4F3F8;
+      --ink: #121116;
+      --ink-2: #4A4752;
+      --ink-3: #625F6B;
+      --rule: #B8B4C4;
+      --band: #6C50F6;
+      --white: #FFFFFF;
+      --violet: #7C63FF;
+      --violet-ink: #5A3BE6;
+      --vermilion: #E2492C;
+      --vermilion-ink: #B5321A;
+      --magenta: #C04BD9;
+      --on-violet: #121116;
+      --on-vermilion: #121116;
+      --on-magenta: #121116;
+      --violet-100: #E4DFFC;
+      --violet-200: #C9BEFB;
+      --violet-300: #A797FC;
+      --violet-400: #7C63FF;
+      --violet-500: #5A3BE6;
+      --violet-600: #3A22A8;
+      --vermilion-tint: #F2A391;
+      --violet-tint: #B9ABFB;
+      --neutral-data: #CFCBD9;
+    }
+
+    :root[data-theme="newsprint"],
+    [data-swatch="newsprint"] {
+      --paper: #F0EADB;
+      --paper-raised: #F8F4EA;
+      --ink: #1A1714;
+      --ink-2: #4A4239;
+      --ink-3: #655B4F;
+      --rule: #C9BEA9;
+      --band: #1A1714;
+      --white: #F0EADB;
+      --violet: #2C4F8C;
+      --violet-ink: #2C4F8C;
+      --vermilion: #B23A1E;
+      --vermilion-ink: #9E3219;
+      --magenta: #8C6A1C;
+      --on-violet: #F8F4EA;
+      --on-vermilion: #F8F4EA;
+      --on-magenta: #F8F4EA;
+      --violet-100: #E4E3E0;
+      --violet-200: #C3CAD6;
+      --violet-300: #94A5C0;
+      --violet-400: #6D84AC;
+      --violet-500: #2C4F8C;
+      --violet-600: #1B2F57;
+      --vermilion-tint: #E6AE9C;
+      --violet-tint: #A9B8D2;
+      --neutral-data: #D6CDBB;
+    }
+
+    :root[data-theme="night-edition"],
+    [data-swatch="night-edition"] {
+      --paper: #121318;
+      --paper-raised: #1C1E25;
+      --ink: #ECEAF2;
+      --ink-2: #B9B6C4;
+      --ink-3: #9893A3;
+      --rule: #3A3C47;
+      --band: #F2B84B;
+      --white: #121318;
+      --violet: #8FA2FF;
+      --violet-ink: #A9B6FF;
+      --vermilion: #FF7A59;
+      --vermilion-ink: #FF8F73;
+      --magenta: #E58AF0;
+      --on-violet: #121318;
+      --on-vermilion: #121318;
+      --on-magenta: #121318;
+      --violet-100: #1E2133;
+      --violet-200: #283063;
+      --violet-300: #33408A;
+      --violet-400: #3F52A8;
+      --violet-500: #8FA2FF;
+      --violet-600: #C7D0FF;
+      --vermilion-tint: #6B3A30;
+      --violet-tint: #3B437A;
+      --neutral-data: #3A3C47;
+    }
+
+    :root[data-theme="gazette-mono"],
+    [data-swatch="gazette-mono"] {
+      --paper: #FFFFFF;
+      --paper-raised: #F4F4F4;
+      --ink: #0A0A0A;
+      --ink-2: #3D3D3D;
+      --ink-3: #595959;
+      --rule: #BDBDBD;
+      --band: #0A0A0A;
+      --white: #FFFFFF;
+      --violet: #4A4A4A;
+      --violet-ink: #0A0A0A;
+      --vermilion: #8C8C8C;
+      --vermilion-ink: #4A4A4A;
+      --magenta: #6B6B6B;
+      --on-violet: #FFFFFF;
+      --on-vermilion: #0A0A0A;
+      --on-magenta: #FFFFFF;
+      --violet-100: #F0F0F0;
+      --violet-200: #D6D6D6;
+      --violet-300: #B3B3B3;
+      --violet-400: #8C8C8C;
+      --violet-500: #4A4A4A;
+      --violet-600: #1F1F1F;
+      --vermilion-tint: #CFCFCF;
+      --violet-tint: #A6A6A6;
+      --neutral-data: #E0E0E0;
+    }
+
+    :root[data-theme="swiss-poster"],
+    [data-swatch="swiss-poster"] {
+      --paper: #F3F1EC;
+      --paper-raised: #FBFAF7;
+      --ink: #111111;
+      --ink-2: #3F3F3F;
+      --ink-3: #5E5E5E;
+      --rule: #C4C1BA;
+      --band: #D7141A;
+      --white: #FFFFFF;
+      --violet: #D7141A;
+      --violet-ink: #B5101A;
+      --vermilion: #1E4FD6;
+      --vermilion-ink: #1A44B8;
+      --magenta: #808080;
+      --on-violet: #FFFFFF;
+      --on-vermilion: #FFFFFF;
+      --on-magenta: #111111;
+      --violet-100: #F6E3DF;
+      --violet-200: #F0BDB5;
+      --violet-300: #E88A7F;
+      --violet-400: #E0564C;
+      --violet-500: #C21218;
+      --violet-600: #7E0B10;
+      --vermilion-tint: #B5C6F2;
+      --violet-tint: #EFA49C;
+      --neutral-data: #D9D6CF;
+    }
+
+    :root[data-theme="forest-ochre"],
+    [data-swatch="forest-ochre"] {
+      --paper: #EAE6D6;
+      --paper-raised: #F4F1E6;
+      --ink: #18201A;
+      --ink-2: #3F4A40;
+      --ink-3: #58625A;
+      --rule: #BDB89F;
+      --band: #24432E;
+      --white: #F4F1E6;
+      --violet: #3B7A4B;
+      --violet-ink: #2C6339;
+      --vermilion: #8F5B06;
+      --vermilion-ink: #835406;
+      --magenta: #A5432A;
+      --on-violet: #F4F1E6;
+      --on-vermilion: #F4F1E6;
+      --on-magenta: #F4F1E6;
+      --violet-100: #E3E5D3;
+      --violet-200: #C3D3B6;
+      --violet-300: #9DBB92;
+      --violet-400: #76A06F;
+      --violet-500: #2F6A3F;
+      --violet-600: #1B3F26;
+      --vermilion-tint: #E2C48B;
+      --violet-tint: #A9C6A3;
+      --neutral-data: #D3CDB6;
+    }
+
+    :root[data-theme="riso-pastel"],
+    [data-swatch="riso-pastel"] {
+      --paper: #F7F2E8;
+      --paper-raised: #FDFAF4;
+      --ink: #22203A;
+      --ink-2: #4C4864;
+      --ink-3: #625E7A;
+      --rule: #D9CFE0;
+      --band: #D6246E;
+      --white: #FFFFFF;
+      --violet: #0074BE;
+      --violet-ink: #005E9C;
+      --vermilion: #D6246E;
+      --vermilion-ink: #B01A58;
+      --magenta: #007F78;
+      --on-violet: #FFFFFF;
+      --on-vermilion: #FFFFFF;
+      --on-magenta: #FFFFFF;
+      --violet-100: #EAF1F7;
+      --violet-200: #CFE3F2;
+      --violet-300: #A6CDEB;
+      --violet-400: #6FB0E0;
+      --violet-500: #0067A8;
+      --violet-600: #00446F;
+      --vermilion-tint: #F7B6CF;
+      --violet-tint: #B5D8F2;
+      --neutral-data: #E3DCEB;
+    }
+
+    @media (min-width: 1280px) { :root { --t-body: 16px; } }
+    @media (max-width: 767px) { :root { --gutter: 16px; --t-numeral: clamp(72px, 26vw, 120px); } }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html {
+      scroll-behavior: smooth;
+      scrollbar-gutter: stable;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 16px;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+      overflow-x: clip;
+    }
+    html.panel-open { overflow: hidden; }
+
+    ::view-transition-old(root),
+    ::view-transition-new(root) {
+      animation-duration: 400ms;
+      animation-timing-function: var(--ease-std);
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: var(--t-body);
+      line-height: 1.55;
+      font-variant-numeric: lining-nums;
+      overflow-x: clip;
+    }
+
+    .num, table td[data-num], .kpi-num, .band-folio, .pager-link, .tt-val {
+      font-feature-settings: "ss01" 0;
+      font-variant-numeric: lining-nums tabular-nums;
+    }
+
+    h1, h2, h3, p, ul, ol, figure, figcaption, blockquote { margin: 0; }
+    :focus-visible { outline: 2px solid var(--violet-ink); outline-offset: 2px; }
+
+    .sr-only {
+      position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+      overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+    }
+    .skip-link {
+      position: fixed; top: var(--s-2); left: var(--s-3); z-index: 300;
+      background: var(--ink); color: var(--paper); padding: var(--s-2) var(--s-3);
+      font-size: var(--t-label); font-weight: 500; text-decoration: none;
+      transform: translateY(-200%); transition: transform var(--d-1) var(--ease-std);
+    }
+    .skip-link:focus { transform: translateY(0); outline: 2px solid var(--white); }
+
+    /* Logotype */
+    .logotype { display: inline-flex; align-items: center; white-space: nowrap; line-height: 1; }
+    .logotype-brand { font-weight: 600; letter-spacing: -0.04em; }
+    .logotype-rule { display: inline-block; width: 1px; height: 0.8em; margin: 0 var(--s-2); background: currentColor; opacity: 0.85; }
+    .logotype-title { font-weight: 400; letter-spacing: -0.01em; }
+    .logotype-year { font-weight: 400; margin-left: 0.35em; font-variant-numeric: lining-nums tabular-nums; }
+    .logotype--hero { font-size: 20px; color: var(--ink); }
+    .logotype--band { font-size: 12px; color: var(--white); }
+    .logotype--footer { font-size: 15px; color: var(--ink); }
+
+    /* Header Band */
+    .band {
+      position: fixed; top: 0; left: 0; right: 0; height: 40px;
+      background: var(--band); color: var(--white); z-index: 200;
+      display: flex; align-items: center;
+    }
+    .band-inner {
+      width: 100%; max-width: var(--container-max); margin: 0 auto;
+      padding: 0 var(--outer-margin); display: flex; align-items: center;
+      justify-content: space-between; gap: var(--s-4); height: 100%;
+    }
+    .band-left, .band-right { display: flex; align-items: center; gap: var(--s-3); min-width: 0; }
+    .band-right { flex-shrink: 0; }
+    .band-folio, .band-running {
+      font-size: var(--t-micro); font-weight: 500; letter-spacing: 0.02em;
+      line-height: 1.3; color: var(--white);
+    }
+    .band-running { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: opacity 160ms var(--ease-std); }
+    .band-running.is-fading { opacity: 0; }
+    .band-logo-wrap { display: none; align-items: center; }
+    @media (min-width: 1180px) { .band-logo-wrap { display: flex; } }
+    .band :focus-visible { outline: 2px solid var(--white); outline-offset: 2px; }
+
+    /* Pager */
+    .pager-nav { display: flex; align-items: center; gap: var(--s-2); }
+    .pager-label { font-size: var(--t-micro); font-weight: 500; letter-spacing: 0.02em; color: var(--white); }
+    .pager-list {
+      position: relative; display: flex; align-items: center; list-style: none;
+      padding: 0; margin: 0; height: 24px;
+    }
+    .pager-circle {
+      position: absolute; top: 2px; left: 0; width: 20px; height: 20px;
+      border-radius: 50%; background: var(--white); z-index: 1; pointer-events: none;
+      transition: transform var(--d-2) var(--ease-std);
+    }
+    .pager-list li { width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; position: relative; z-index: 2; }
+    .pager-link {
+      width: 24px; height: 24px; display: inline-flex; align-items: center; justify-content: center;
+      font-size: var(--t-micro); font-weight: 500; letter-spacing: 0.02em; color: var(--white);
+      text-decoration: none; transition: color var(--d-2) var(--ease-std);
+    }
+    .pager-link[aria-current="true"] { color: var(--band); }
+
+    .pager-mobile { display: none; align-items: center; gap: var(--s-1); }
+    .pager-step, .pager-toggle {
+      background: transparent; border: 0; color: var(--white); font-family: var(--font-sans);
+      font-size: var(--t-micro); font-weight: 500; min-width: 24px; min-height: 24px;
+      padding: 0 var(--s-1); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+    }
+    .pager-dropdown {
+      position: fixed; top: 40px; left: 0; right: 0; max-height: calc(100dvh - 40px);
+      overflow-y: auto; background: var(--band); border-top: 1px solid var(--band-rule);
+      padding: var(--s-3) var(--outer-margin); z-index: 199;
+    }
+    .pager-dropdown[hidden] { display: none; }
+    .pager-dropdown ol { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-1) var(--s-4); }
+    .pager-dropdown a { display: flex; align-items: center; gap: var(--s-2); min-height: 32px; color: var(--white); text-decoration: none; font-size: var(--t-label); font-weight: 500; }
+
+    .band-sep { width: 1px; height: 16px; background: var(--band-hairline); flex-shrink: 0; }
+    .band-btn {
+      appearance: none; position: relative; height: 28px; padding: 0 var(--s-2);
+      border: 1px solid var(--band-hairline); border-radius: 0; background: transparent;
+      color: var(--white); font-family: var(--font-sans); font-size: var(--t-micro);
+      font-weight: 500; letter-spacing: 0.02em; line-height: 1; display: inline-flex;
+      align-items: center; gap: 6px; cursor: pointer; flex-shrink: 0; white-space: nowrap;
+      transition: background-color var(--d-1) var(--ease-std), color var(--d-1) var(--ease-std), border-color var(--d-1) var(--ease-std);
+    }
+    .band-btn:hover, .band-btn[aria-expanded="true"] {
+      background: var(--white); color: var(--band); border-color: var(--white);
+    }
+    .band-btn-glyph {
+      width: 10px; height: 10px; flex-shrink: 0; border: 1px solid currentColor;
+      border-radius: 50%; background: linear-gradient(90deg, currentColor 50%, transparent 50%);
+    }
+    .band-close-x { position: relative; width: 9px; height: 9px; display: inline-block; flex-shrink: 0; }
+    .band-close-x::before, .band-close-x::after { content: ""; position: absolute; left: 0; top: 4px; width: 9px; height: 1px; background: currentColor; }
+    .band-close-x::before { transform: rotate(45deg); }
+    .band-close-x::after { transform: rotate(-45deg); }
+
+    @media (max-width: 767px) {
+      .pager-desktop, .pager-label, #bandFolioRight, .band-sep { display: none; }
+      .pager-mobile { display: flex; }
+      .band-btn-label { display: none; }
+    }
+
+    .scroll-progress {
+      position: absolute; left: 0; right: 0; bottom: 0; height: 2px;
+      background: var(--band-progress); transform-origin: left center; transform: scaleX(0); pointer-events: none;
+    }
+
+    /* 12-Col Grid Overlay (G shortcut) */
+    .grid-overlay { position: fixed; inset: 0; z-index: 150; pointer-events: none; display: none; }
+    .grid-overlay.is-on { display: block; }
+    .grid-overlay-inner {
+      max-width: var(--container-max); margin: 0 auto; height: 100%; padding: 0 var(--outer-margin);
+      display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--gutter);
+    }
+    .grid-overlay-col { border-left: 1px solid var(--grid-line); border-right: 1px solid var(--grid-line); height: 100%; }
+
+    /* Spreads & 12-Col Grid */
+    main { width: 100%; }
+    .spread {
+      position: relative; padding-top: var(--s-8); padding-bottom: var(--s-7);
+      border-bottom: 1px solid var(--rule); overflow-x: clip;
+    }
+    #s01 { padding-top: var(--s-7); padding-bottom: var(--s-6); }
+    .spread-container { position: relative; max-width: var(--container-max); margin: 0 auto; padding: 0 var(--outer-margin); }
+    .spread-grid {
+      position: relative; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr));
+      column-gap: var(--gutter); row-gap: var(--s-5); align-items: start;
+    }
+
+    @media (min-width: 1024px) {
+      .spread--spined .spread-grid::before {
+        content: ""; position: absolute; left: 50%; top: calc(-1 * var(--s-5));
+        bottom: calc(-1 * var(--s-5)); width: 1px; background: var(--rule); pointer-events: none;
+      }
+      .page-left { grid-column: 1 / 7; padding-right: var(--s-3); }
+      .page-right { grid-column: 7 / 13; padding-left: var(--s-3); }
+      .page-full { grid-column: 1 / 13; }
+    }
+    @media (max-width: 1023px) {
+      .page-left, .page-right, .page-full { grid-column: 1 / 13; }
+      .page-headline-first { order: -1; }
+    }
+
+    /* Typography */
+    .kicker { font-size: var(--t-micro); font-weight: 500; letter-spacing: 0.02em; line-height: 1.3; color: var(--ink-3); margin-bottom: var(--s-2); }
+    .headline-display {
+      font-size: var(--t-display); font-weight: 430; line-height: 1.02; letter-spacing: -0.035em;
+      text-wrap: balance; color: var(--ink);
+    }
+    .headline-h2 {
+      font-size: var(--t-h2); font-weight: 430; line-height: 1.06; letter-spacing: -0.028em;
+      max-width: 18ch; text-wrap: balance; color: var(--ink);
+    }
+    .headline-h2:focus { outline: none; }
+    .line { display: block; overflow: hidden; padding-bottom: 0.09em; margin-bottom: -0.09em; }
+    .line-inner { display: block; transform: translateY(105%); transition: transform var(--d-4) var(--ease-out); }
+    .is-in .line-inner { transform: translateY(0); }
+    .line:nth-child(2) .line-inner { transition-delay: 80ms; }
+    .line:nth-child(3) .line-inner { transition-delay: 160ms; }
+
+    .rule-strong { border: 0; border-top: 1px solid var(--ink); margin: var(--s-4) 0; width: 100%; }
+    .lede { font-size: var(--t-lede); font-weight: 400; line-height: 1.42; letter-spacing: -0.01em; color: var(--ink); max-width: 48ch; }
+    .body-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-4); font-size: var(--t-body); line-height: 1.55; color: var(--ink-2); }
+    .body-cols p { margin-bottom: var(--s-3); }
+    .body-cols p:last-child { margin-bottom: 0; }
+    @media (max-width: 767px) { .body-cols { grid-template-columns: 1fr; } }
+
+    .h3-sub { font-size: var(--t-h3); font-weight: 500; line-height: 1.2; letter-spacing: -0.015em; color: var(--ink); }
+    .micro-upper { font-size: var(--t-micro); font-weight: 500; line-height: 1.3; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-3); }
+    .mono-meta { font-family: var(--font-mono); font-size: var(--t-micro); font-weight: 400; line-height: 1.35; color: var(--ink-3); }
+
+    /* Controls */
+    .seg-group { display: inline-flex; flex-wrap: wrap; align-items: stretch; padding-top: 1px; padding-left: 1px; }
+    .seg-btn {
+      appearance: none; background: transparent; color: var(--ink); border: 1px solid var(--ink);
+      margin: -1px 0 0 -1px; height: 32px; padding: 0 var(--s-3); font-family: var(--font-sans);
+      font-size: var(--t-label); font-weight: 500; line-height: 1; border-radius: 0; cursor: pointer;
+      display: inline-flex; align-items: center; gap: var(--s-1); white-space: nowrap;
+      transition: background-color var(--d-1) var(--ease-std), color var(--d-1) var(--ease-std);
+    }
+    .seg-btn:hover { background: var(--paper-raised); }
+    .seg-btn[aria-pressed="true"] { background: var(--ink); color: var(--paper); position: relative; z-index: 1; }
+    .seg-btn[disabled] { opacity: 0.45; cursor: not-allowed; border-color: var(--ink-3); color: var(--ink-3); }
+    @media (pointer: coarse) { .seg-btn { min-height: 44px; } }
+
+    .controls-row {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: var(--s-3); margin-bottom: var(--s-4);
+    }
+    .text-input {
+      height: 34px; padding: 0 var(--s-3); border: 1px solid var(--ink);
+      background: var(--paper-raised); color: var(--ink); font-family: var(--font-sans);
+      font-size: var(--t-label); border-radius: 0; min-width: 190px;
+    }
+    .range-control { display: inline-flex; align-items: center; gap: var(--s-2); font-size: var(--t-label); font-weight: 500; color: var(--ink); }
+    .range-control input[type="range"] { accent-color: var(--violet-ink); width: 140px; cursor: pointer; }
+
+    /* ── DTU SETU-ZERO Inline Login Bar & Student Pass Card ── */
+    .login-bar {
+      display: grid;
+      grid-template-columns: minmax(120px, 1fr) minmax(120px, 1fr) auto;
+      gap: var(--s-2);
+      padding: var(--s-3);
+      background: var(--paper-raised);
+      border: 1px solid var(--ink);
+    }
+    .login-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+    .login-field label { font-family: var(--font-mono); font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-3); }
+    .login-field input {
+      height: 34px; padding: 0 10px; border: 1px solid var(--rule); background: var(--paper);
+      color: var(--ink); font-family: var(--font-mono); font-size: 13px; border-radius: 0; width: 100%;
+    }
+    .login-field input:focus { border-color: var(--ink); outline: none; }
+    .login-submit-btn {
+      align-self: end; height: 34px; padding: 0 var(--s-4); border: 1px solid var(--ink);
+      background: var(--ink); color: var(--paper); font-family: var(--font-sans);
+      font-size: var(--t-label); font-weight: 500; cursor: pointer; border-radius: 0; white-space: nowrap;
+      transition: background-color var(--d-1) var(--ease-std), color var(--d-1) var(--ease-std);
+    }
+    .login-submit-btn:hover { background: var(--band); border-color: var(--band); color: var(--white); }
+    .login-error { grid-column: 1 / -1; font-size: var(--t-micro); color: var(--vermilion-ink); min-height: 0; }
+    .login-error:empty { display: none; }
+    @media (max-width: 639px) { .login-bar { grid-template-columns: 1fr; } }
+
+    .student-pass {
+      border: 1px solid var(--ink);
+      background: var(--paper-raised);
+      padding: var(--s-4);
+      display: flex;
+      flex-direction: column;
+      gap: var(--s-3);
+    }
+    .student-pass.is-refreshed {
+      animation: passFlash 480ms var(--ease-out);
+    }
+    @keyframes passFlash {
+      0% { outline: 2px solid var(--violet); outline-offset: 2px; }
+      100% { outline: 2px solid transparent; outline-offset: 6px; }
+    }
+    .pass-head {
+      display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between;
+      gap: var(--s-2); padding-bottom: var(--s-3); border-bottom: 1px solid var(--ink);
+    }
+    .pass-roll { font-family: var(--font-mono); font-size: 22px; font-weight: 500; letter-spacing: -0.02em; color: var(--ink); }
+    .pass-grid {
+      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--s-3) var(--s-4);
+    }
+    .pass-field { display: flex; flex-direction: column; gap: 2px; }
+    .pass-val { font-size: 15px; font-weight: 500; color: var(--ink); }
+    .pass-val--accent { color: var(--violet-ink); font-family: var(--font-mono); }
+    .pass-credit-track {
+      width: 100%; height: 6px; background: var(--neutral-data); margin-top: 6px; position: relative;
+    }
+    .pass-credit-fill {
+      height: 100%; background: var(--violet); width: 72.7%;
+      transition: width var(--d-2) var(--ease-out);
+    }
+    .pass-slot-strip {
+      display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
+      border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule);
+      padding: var(--s-2) 0; gap: var(--s-2);
+    }
+    .pass-slot-item { display: flex; flex-direction: column; gap: 2px; }
+    .pass-slot-item strong { font-size: 12px; font-weight: 500; color: var(--ink-3); }
+    .pass-slot-item.is-locked strong { color: var(--vermilion-ink); font-weight: 600; }
+    .pass-foot {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: var(--s-2);
+    }
+    .pass-actions { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+
+    /* Hero Layout */
+    .hero-masthead {
+      grid-column: 1 / 13; display: flex; flex-wrap: wrap; align-items: baseline;
+      justify-content: space-between; gap: var(--s-3); padding-bottom: var(--s-3);
+      border-bottom: 1px solid var(--rule);
+    }
+    .hero-left { grid-column: 1 / 7; display: flex; flex-direction: column; gap: var(--s-4); }
+    .hero-right { grid-column: 7 / 13; display: flex; flex-direction: column; }
+    @media (max-width: 1023px) { .hero-left, .hero-right { grid-column: 1 / 13; } }
+
+    .hero-kpi-strip {
+      grid-column: 1 / 13; border-top: 1px solid var(--ink); border-bottom: 1px solid var(--rule);
+      display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: var(--s-3);
+    }
+    .kpi-cell { padding: var(--s-4) var(--s-4) var(--s-4) var(--s-4); border-right: 1px solid var(--rule); }
+    .kpi-cell:first-child { padding-left: 0; }
+    .kpi-cell:last-child { border-right: 0; }
+    .kpi-num { font-size: var(--t-kpi); font-weight: 400; line-height: 1; letter-spacing: -0.035em; color: var(--ink); display: block; margin-bottom: var(--s-2); }
+    .kpi-cap { font-size: var(--t-label); font-weight: 500; line-height: 1.35; color: var(--ink-2); max-width: 24ch; display: block; }
+    @media (max-width: 767px) {
+      .hero-kpi-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .kpi-cell { padding: var(--s-3); border-bottom: 1px solid var(--rule); }
+      .kpi-cell:nth-child(odd) { padding-left: 0; }
+      .kpi-cell:nth-child(even) { border-right: 0; }
+      .kpi-cell:nth-last-child(-n+2) { border-bottom: 0; }
+    }
+
+    /* Hero unit matrix */
+    .matrix-svg { width: 100%; height: auto; display: block; overflow: visible; }
+    .matrix-sq { opacity: 0; transition: transform var(--d-3) var(--ease-in-out), fill var(--d-2) var(--ease-std), opacity var(--d-2) var(--ease-out); }
+    .matrix-svg.is-revealed .matrix-sq { opacity: 1; }
+    .matrix-group-hit { cursor: pointer; }
+
+    /* ── 18-Elective Interactive Seat Waffle Matrix Grid ── */
+    .action-toast {
+      padding: var(--s-2) var(--s-3);
+      border: 1px solid var(--ink);
+      background: var(--paper-raised);
+      font-family: var(--font-mono);
+      font-size: var(--t-micro);
+      color: var(--ink);
+      margin-bottom: var(--s-4);
+      display: none;
+    }
+    .action-toast.is-visible { display: block; }
+    .action-toast.is-err { border-color: var(--vermilion-ink); color: var(--vermilion-ink); }
+    .action-toast.is-ok { border-color: var(--violet-ink); color: var(--ink); }
+
+    .elective-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--s-4);
+    }
+    @media (max-width: 1120px) { .elective-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 680px) { .elective-grid { grid-template-columns: 1fr; } }
+
+    .course-card {
+      border: 1px solid var(--rule);
+      background: var(--paper-raised);
+      padding: var(--s-4);
+      display: flex;
+      flex-direction: column;
+      gap: var(--s-2);
+      transition: border-color var(--d-1) var(--ease-std), opacity var(--d-1) var(--ease-std);
+    }
+    .course-card:hover { border-color: var(--ink); }
+    .course-card.is-locked { border-color: var(--vermilion); outline: 1px solid var(--vermilion); }
+    .course-card.is-clashed { opacity: 0.62; background: var(--paper); }
+    .course-card-head {
+      display: flex; align-items: baseline; justify-content: space-between; gap: var(--s-2);
+      padding-bottom: var(--s-2); border-bottom: 1px solid var(--rule);
+      font-size: var(--t-micro); color: var(--ink-2);
+    }
+    .course-meta-line strong { font-family: var(--font-mono); color: var(--ink); font-size: 12px; }
+    .course-seat-ratio { font-family: var(--font-mono); color: var(--ink-2); white-space: nowrap; }
+    .course-seat-ratio.is-urgent { color: var(--vermilion-ink); font-weight: 600; }
+    .course-title { font-size: 17px; font-weight: 500; line-height: 1.25; letter-spacing: -0.015em; color: var(--ink); }
+    .course-faculty { margin-bottom: var(--s-1); }
+
+    .course-matrix-wrap {
+      padding: var(--s-2) 0;
+      margin-top: auto;
+    }
+    .seat-waffle-svg { width: 100%; max-width: 240px; height: auto; display: block; overflow: visible; }
+    .seat-cell { transition: fill 120ms ease, stroke 120ms ease, opacity 120ms ease; }
+    .seat-cell--open:hover { fill: var(--violet-300); stroke: var(--ink); }
+
+    .course-card-foot {
+      display: flex; align-items: center; justify-content: space-between; gap: var(--s-2);
+      padding-top: var(--s-3); border-top: 1px solid var(--rule);
+    }
+    .course-status-text { font-family: var(--font-mono); font-size: 11px; color: var(--ink-2); }
+    .course-status-text.is-locked { color: var(--vermilion-ink); font-weight: 500; }
+    .course-status-text.is-clashed { color: var(--ink-3); }
+    .course-status-text.is-urgent { color: var(--vermilion-ink); font-weight: 500; }
+
+    .lock-btn {
+      appearance: none; height: 34px; padding: 0 14px; border: 1px solid var(--ink);
+      font-family: var(--font-mono); font-size: 11px; font-weight: 500; letter-spacing: 0.04em;
+      border-radius: 0; cursor: pointer; white-space: nowrap; flex-shrink: 0;
+      transition: background-color var(--d-1) var(--ease-std), color var(--d-1) var(--ease-std), border-color var(--d-1) var(--ease-std);
+    }
+    .lock-btn--lock { background: var(--ink); color: var(--paper); }
+    .lock-btn--lock:hover:not(:disabled) { background: var(--band); border-color: var(--band); color: var(--white); }
+    .lock-btn--drop { background: transparent; color: var(--vermilion-ink); border-color: var(--vermilion-ink); }
+    .lock-btn--drop:hover:not(:disabled) { background: var(--vermilion); border-color: var(--vermilion); color: var(--on-vermilion); }
+    .lock-btn:disabled { opacity: 0.42; cursor: not-allowed; background: transparent; color: var(--ink-3); border-color: var(--rule); }
+    @media (pointer: coarse) { .lock-btn { min-height: 42px; } }
+
+    /* Figure Captions & Tables */
+    .fig-caption {
+      margin-top: var(--s-4); padding-top: var(--s-3); border-top: 1px solid var(--rule);
+      display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--s-3);
+    }
+    .fig-meta { display: flex; flex-direction: column; gap: var(--s-1); max-width: 58ch; }
+    .fig-text { font-size: var(--t-label); font-weight: 500; line-height: 1.35; color: var(--ink-2); }
+    .fig-table-btn {
+      appearance: none; background: transparent; border: 1px solid var(--ink); color: var(--ink);
+      height: 32px; padding: 0 var(--s-3); font-family: var(--font-sans); font-size: var(--t-label);
+      font-weight: 500; cursor: pointer; white-space: nowrap; border-radius: 0;
+    }
+    .fig-table-btn:hover { background: var(--paper-raised); }
+    .fig-table-wrap { margin-top: var(--s-3); overflow-x: auto; }
+    .fig-table-wrap[hidden] { display: none; }
+    .table-scroll { width: 100%; overflow-x: auto; }
+
+    .data-table { width: 100%; border-collapse: collapse; font-size: var(--t-label); line-height: 1.35; color: var(--ink); }
+    .data-table thead th {
+      background: var(--paper-raised); border-top: 1px solid var(--ink); border-bottom: 1px solid var(--ink);
+      text-align: left; padding: var(--s-2) var(--s-3); font-size: var(--t-micro); font-weight: 500; color: var(--ink-2); white-space: nowrap;
+    }
+    .data-table thead th.is-num { text-align: right; }
+    .data-table tbody td, .data-table tfoot td { padding: var(--s-2) var(--s-3); border-bottom: 1px solid var(--rule); vertical-align: middle; }
+    .data-table tbody tr:hover { background: var(--paper-raised); }
+    .data-table tbody tr.ledger-row--locked { background: color-mix(in srgb, var(--violet-100) 45%, var(--paper)); }
+    .data-table tfoot td { border-top: 1px solid var(--ink); border-bottom: 1px solid var(--ink); font-weight: 500; }
+    .data-table td.is-num { text-align: right; font-variant-numeric: lining-nums tabular-nums; white-space: nowrap; }
+    .sort-btn {
+      appearance: none; background: transparent; border: 0; padding: var(--s-1) 0; font: inherit;
+      color: inherit; cursor: pointer; display: inline-flex; align-items: center; gap: var(--s-1);
+    }
+    .inline-bar-cell { display: inline-flex; align-items: center; justify-content: flex-end; gap: var(--s-2); width: 100%; }
+    .inline-bar-track { width: 56px; height: 4px; background: var(--neutral-data); flex-shrink: 0; }
+    .inline-bar-fill { height: 4px; background: var(--violet); display: block; }
+
+    /* Rotated-Numeral Vertical KPI Bars */
+    .spread-04-left { display: flex; flex-direction: column; justify-content: space-between; gap: var(--s-5); min-height: 100%; }
+    .limits-lead-stat { padding-bottom: var(--s-5); border-bottom: 1px solid var(--rule); }
+    .limits-lead-num { font-size: var(--t-kpi); font-weight: 400; line-height: 1; letter-spacing: -0.035em; color: var(--ink); display: block; margin: var(--s-2) 0; }
+    .rot-bars-wrap { width: 100%; display: flex; flex-direction: column; }
+    .rot-bars-stage {
+      position: relative; height: clamp(300px, 46svh, 420px); width: 100%;
+      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end;
+      border-bottom: 1.5px solid var(--ink);
+    }
+    .rot-bar-btn { appearance: none; background: transparent; border: 0; padding: 0; height: 100%; position: relative; cursor: pointer; display: block; text-align: left; }
+    .rot-bar-fill {
+      position: absolute; left: 0; right: 0; bottom: 0; height: 100%;
+      transform-origin: bottom center; transform: scaleY(0); transition: transform var(--d-3) var(--ease-in-out);
+    }
+    .rot-bar-clip {
+      position: absolute; inset: 0; pointer-events: none; z-index: 4;
+      clip-path: inset(calc((1 - var(--bar-ratio, 0)) * 100%) 0 0 0);
+      transition: clip-path var(--d-3) var(--ease-in-out);
+    }
+    .rot-num-anchor {
+      position: absolute; left: 4px; bottom: 8px; width: 0; height: 0; overflow: visible;
+      pointer-events: none; z-index: 3; opacity: 0; transform: translateY(40px);
+      transition: opacity var(--d-4) var(--ease-out), transform var(--d-4) var(--ease-out);
+    }
+    .is-in .rot-num-anchor { opacity: 1; transform: translateY(0); }
+    .rot-num-text {
+      display: inline-block; font-size: var(--t-numeral); font-weight: 400; line-height: 0.78;
+      letter-spacing: -0.045em; color: var(--ink); white-space: nowrap;
+      font-variant-numeric: lining-nums tabular-nums; transform-origin: 0 0; transform: rotate(-90deg);
+    }
+    .rot-num-text.is-exiting { opacity: 0; transform: rotate(-90deg) translateX(36px); transition: opacity var(--d-2) var(--ease-in-out), transform var(--d-3) var(--ease-in-out); }
+    .rot-num-text.is-entering { opacity: 0; transform: rotate(-90deg) translateX(-36px); }
+    .rot-num-text.is-active { opacity: 1; transform: rotate(-90deg) translateX(0); transition: opacity var(--d-3) var(--ease-out), transform var(--d-3) var(--ease-out); }
+    .rot-bars-labels { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); padding-top: var(--s-2); }
+    .rot-bar-label { font-size: var(--t-label); font-weight: 500; color: var(--ink); padding-right: var(--s-2); }
+
+    /* Waffle + Heatmap */
+    .waffle-stage { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--s-5); align-items: end; margin-top: var(--s-3); }
+    @media (max-width: 540px) { .waffle-stage { grid-template-columns: 1fr; } }
+    .waffle-stat-box { display: flex; flex-direction: column; align-items: flex-start; gap: var(--s-2); min-width: 130px; }
+    .waffle-rot-frame { position: relative; height: clamp(170px, 22vw, 240px); width: 100%; }
+    .waffle-rot-frame .rot-num-anchor { left: 0; bottom: 8px; opacity: 1; transform: none; }
+
+    .heatmap-scroll { width: 100%; overflow-x: auto; }
+    .heatmap-table { width: 100%; min-width: 520px; border-collapse: separate; border-spacing: 2px; }
+    .heatmap-table th { font-size: var(--t-micro); font-weight: 500; color: var(--ink-2); text-align: center; padding: var(--s-2) var(--s-1); vertical-align: bottom; }
+    .heatmap-table th.hm-sector-col { text-align: left; width: 165px; padding-left: 0; }
+    .heatmap-table th.hm-global-col, .heatmap-table td.hm-global-col { border-left: 1px solid var(--ink); padding-left: 8px; }
+    .hm-row-label { font-size: var(--t-label); font-weight: 500; color: var(--ink); text-align: left; padding: var(--s-1) var(--s-2) var(--s-1) 0; white-space: nowrap; }
+    .hm-cell-btn {
+      width: 100%; min-height: 40px; border: 0; font-family: var(--font-sans); font-size: var(--t-label);
+      font-weight: 500; font-variant-numeric: lining-nums tabular-nums; cursor: pointer;
+      display: flex; align-items: center; justify-content: center; border-radius: 0;
+      transition: opacity var(--d-1) var(--ease-std);
+    }
+    .hm-cell-btn.is-dim { opacity: 0.35; }
+    .hm-cell-btn.is-below { background: var(--neutral-data) !important; color: var(--ink) !important; }
+    .hm-ramp { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); margin-top: var(--s-3); }
+    .hm-ramp-item { display: inline-flex; align-items: center; gap: 6px; font-size: var(--t-micro); color: var(--ink-2); }
+    .hm-ramp-box { width: 14px; height: 12px; display: inline-block; }
+
+    /* Weekly Slot Timetable Board */
+    .slot-board {
+      display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
+      border-top: 1px solid var(--ink); border-left: 1px solid var(--rule);
+    }
+    @media (max-width: 960px) { .slot-board { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 540px) { .slot-board { grid-template-columns: 1fr; } }
+    .slot-board-cell {
+      padding: var(--s-3); border-right: 1px solid var(--rule); border-bottom: 1px solid var(--rule);
+      background: var(--paper); display: flex; flex-direction: column; gap: var(--s-2); min-height: 118px;
+    }
+    .slot-board-cell.is-locked { background: var(--paper-raised); border-bottom: 2px solid var(--vermilion); }
+    .slot-board-head { display: flex; flex-direction: column; gap: 2px; border-bottom: 1px solid var(--rule); padding-bottom: var(--s-2); }
+    .slot-board-head strong { font-size: 13px; color: var(--ink); }
+    .slot-board-course { display: flex; flex-direction: column; gap: 3px; }
+    .slot-board-code { font-family: var(--font-mono); font-size: 12px; font-weight: 600; color: var(--vermilion-ink); }
+    .slot-board-title { font-size: 14px; font-weight: 500; line-height: 1.25; color: var(--ink); }
+    .slot-board-empty { font-size: 12px; color: var(--ink-3); margin-top: auto; }
+
+    .market-table-scroll { width: 100%; overflow-x: auto; max-height: 68vh; overflow-y: auto; border-bottom: 1px solid var(--rule); }
+    .market-table-scroll thead th { position: sticky; top: 0; z-index: 3; }
+    .empty-state {
+      padding: var(--s-5) var(--s-4); border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule);
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-3);
+      font-size: var(--t-body); color: var(--ink-2); grid-column: 1 / -1;
+    }
+
+    /* Tooltip */
+    #tt {
+      position: fixed; top: 0; left: 0; z-index: 500; background: var(--paper-raised);
+      border: 1px solid var(--ink); border-radius: 0; padding: var(--s-2) var(--s-3);
+      max-width: 260px; pointer-events: none; opacity: 0; transform: translate3d(0, 4px, 0);
+      transition: opacity var(--d-1) var(--ease-std), transform var(--d-1) var(--ease-std);
+    }
+    #tt.is-visible { opacity: 1; transform: translate3d(0, 0, 0); }
+    #tt[hidden] { display: none; }
+    .tt-cat { font-size: var(--t-micro); font-weight: 500; color: var(--ink-3); margin-bottom: 2px; }
+    .tt-val { font-size: 18px; font-weight: 500; line-height: 1.15; color: var(--ink); margin-bottom: 2px; }
+    .tt-sub { font-size: var(--t-label); line-height: 1.3; color: var(--ink-2); }
+
+    svg text { font-family: var(--font-sans); fill: var(--ink); font-variant-numeric: lining-nums tabular-nums; }
+    svg text.svg-micro { font-size: 11px; font-weight: 500; fill: var(--ink-3); }
+    svg text.svg-label { font-size: 13px; font-weight: 500; fill: var(--ink); }
+
+    /* Login Modal (<dialog id="loginModal">) */
+    dialog.auth-modal {
+      width: min(460px, calc(100vw - 32px)); padding: 0; border: 1px solid var(--ink);
+      border-radius: 0; background: var(--paper-raised); color: var(--ink);
+    }
+    dialog.auth-modal::backdrop { background: var(--scrim); }
+    .auth-modal-body { padding: var(--s-4); display: flex; flex-direction: column; gap: var(--s-3); }
+    .auth-modal-form { display: flex; flex-direction: column; gap: var(--s-3); }
+    .auth-modal-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-2); margin-top: var(--s-2); }
+
+    /* Theme Control Panel Drawer */
+    dialog.theme-panel {
+      position: fixed; inset: 0 0 0 auto; width: 400px; max-width: 100vw; height: 100dvh; max-height: none;
+      margin: 0; padding: 0; border: 0; border-left: 1px solid var(--ink); border-radius: 0;
+      background: var(--paper-raised); color: var(--ink); overflow: hidden;
+      transform: translateX(100%); transition: transform 220ms var(--ease-in-out);
+    }
+    dialog.theme-panel.is-open { transform: translateX(0); transition-duration: 320ms; transition-timing-function: var(--ease-out); }
+    dialog.theme-panel::backdrop { background: var(--scrim); opacity: 0; transition: opacity 220ms var(--ease-in-out); }
+    dialog.theme-panel.is-open::backdrop { opacity: 1; }
+    .theme-panel-inner { display: flex; flex-direction: column; width: 100%; height: 100%; }
+    .theme-panel-band {
+      height: 40px; flex-shrink: 0; background: var(--band); color: var(--white); padding: 0 var(--s-4);
+      display: flex; align-items: center; justify-content: space-between; gap: var(--s-3);
+    }
+    .theme-panel-band-left { display: flex; align-items: center; gap: var(--s-3); }
+    .theme-panel-band-left h2 { font-size: var(--t-micro); font-weight: 500; letter-spacing: 0.02em; color: var(--white); }
+    .theme-panel-body { flex: 1; min-height: 0; overflow-y: auto; padding: var(--s-4); }
+    .theme-panel-lede { font-size: var(--t-label); line-height: 1.45; color: var(--ink-2); margin: var(--s-1) 0 var(--s-4); }
+    .theme-list { border: 0; padding: 0; margin: 0; border-top: 1px solid var(--rule); }
+    .theme-opt { display: block; position: relative; border-bottom: 1px solid var(--rule); }
+    .theme-radio { position: absolute; width: 1px; height: 1px; opacity: 0; }
+    .theme-opt-body { display: grid; grid-template-columns: 88px 1fr 16px; gap: var(--s-3); align-items: center; padding: var(--s-3) var(--s-1); cursor: pointer; }
+    .theme-opt-text { display: flex; flex-direction: column; gap: 2px; }
+    .theme-opt-name { font-size: var(--t-body); font-weight: 500; color: var(--ink); }
+    .theme-opt-desc { font-size: var(--t-label); color: var(--ink-2); }
+    .theme-opt-mark { width: 10px; height: 10px; border: 1px solid var(--ink-3); justify-self: end; }
+    .theme-radio:checked + .theme-opt-body .theme-opt-mark { border-color: var(--ink); background: var(--ink); }
+    .theme-radio:checked + .theme-opt-body .theme-opt-name { font-weight: 600; }
+    .theme-radio:checked + .theme-opt-body .theme-swatch { outline: 2px solid var(--ink); outline-offset: 2px; }
+    .theme-swatch { width: 88px; height: 60px; display: grid; grid-template-rows: 10px 1fr 8px; background: var(--paper); border: 1px solid var(--ink); overflow: hidden; }
+    .sw-band { background: var(--band); display: flex; align-items: center; padding: 0 5px; }
+    .sw-band::before { content: ""; width: 30%; height: 2px; background: var(--white); display: block; }
+    .sw-mid { display: grid; grid-template-columns: 1fr auto; align-items: end; padding: 6px 6px 0; gap: 6px; }
+    .sw-line { align-self: start; margin-top: 2px; width: 75%; height: 3px; background: var(--ink); }
+    .sw-bars { display: flex; align-items: flex-end; gap: 2px; height: 100%; }
+    .sw-bars i { display: block; width: 8px; font-style: normal; }
+    .sw-bars i:nth-child(1) { height: 70%; background: var(--violet); }
+    .sw-bars i:nth-child(2) { height: 48%; background: var(--vermilion); }
+    .sw-bars i:nth-child(3) { height: 30%; background: var(--magenta); }
+    .sw-ramp { display: grid; grid-template-columns: repeat(6, 1fr); height: 8px; }
+    .sw-ramp i { display: block; font-style: normal; }
+    .sw-ramp i:nth-child(1) { background: var(--violet-100); }
+    .sw-ramp i:nth-child(2) { background: var(--violet-200); }
+    .sw-ramp i:nth-child(3) { background: var(--violet-300); }
+    .sw-ramp i:nth-child(4) { background: var(--violet-400); }
+    .sw-ramp i:nth-child(5) { background: var(--violet-500); }
+    .sw-ramp i:nth-child(6) { background: var(--violet-600); }
+    .theme-panel-footer {
+      flex-shrink: 0; border-top: 1px solid var(--ink); padding: var(--s-3) var(--s-4);
+      background: var(--paper-raised); display: flex; align-items: center; justify-content: space-between; gap: var(--s-3);
+    }
+
+    /* Footer */
+    .colophon { padding: var(--s-7) 0 var(--s-8); }
+    .colophon-grid {
+      display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: var(--s-5); padding-top: var(--s-5); border-top: 1px solid var(--ink);
+    }
+    @media (max-width: 1023px) { .colophon-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 639px) { .colophon-grid { grid-template-columns: 1fr; } }
+    .colophon-col { display: flex; flex-direction: column; gap: var(--s-2); font-size: var(--t-label); line-height: 1.45; color: var(--ink-2); }
+    .colophon-bottom { margin-top: var(--s-5); padding-top: var(--s-4); border-top: 1px solid var(--rule); display: flex; justify-content: space-between; }
+    .back-top { font-size: var(--t-label); font-weight: 500; color: var(--violet-ink); text-decoration: none; }
+    .back-top:hover { text-decoration: underline; }
+
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      .line-inner { transform: translateY(0) !important; transition: none !important; }
+      .rot-num-anchor { opacity: 1 !important; transform: none !important; }
+      .matrix-sq { opacity: 1 !important; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="band" role="banner">
+    <div class="band-inner">
+      <div class="band-left">
+        <span class="band-folio num" id="bandFolioLeft">002</span>
+        <span class="band-running" id="bandTitle">Pass &amp; Matrix</span>
+      </div>
+      <div class="band-logo-wrap" aria-hidden="true">
+        <span class="logotype logotype--band">
+          <span class="logotype-brand">DTU</span><span class="logotype-rule"></span><span class="logotype-title">SETU-ZERO</span><span class="logotype-year">Spring 2026</span>
+        </span>
+      </div>
+      <div class="band-right">
+        <nav class="pager-nav" aria-label="Portal sections" aria-keyshortcuts="j k 1 2 3 4 5 6 g Escape">
+          <span class="pager-label">Section</span>
+          <ol class="pager-list pager-desktop" id="pagerList">
+            <span class="pager-circle" id="pagerCircle" aria-hidden="true"></span>
+            <li><a class="pager-link" href="#s01" data-sec="0" aria-label="Section 1: Pass and Matrix" aria-current="true">01</a></li>
+            <li><a class="pager-link" href="#s02" data-sec="1" aria-label="Section 2: Core Allotment">02</a></li>
+            <li><a class="pager-link" href="#s03" data-sec="2" aria-label="Section 3: Seat Locking">03</a></li>
+            <li><a class="pager-link" href="#s04" data-sec="3" aria-label="Section 4: Slot Demand">04</a></li>
+            <li><a class="pager-link" href="#s05" data-sec="4" aria-label="Section 5: Waffle and Heatmap">05</a></li>
+            <li><a class="pager-link" href="#s06" data-sec="5" aria-label="Section 6: Full Ledger">06</a></li>
+          </ol>
+          <div class="pager-mobile">
+            <button type="button" class="pager-step" id="pagerPrev" aria-label="Previous section">←</button>
+            <button type="button" class="pager-toggle" id="pagerToggle" aria-expanded="false" aria-controls="pagerMenu">
+              Section <span class="num" id="pagerMobileNum">01</span> / 06
+            </button>
+            <button type="button" class="pager-step" id="pagerNext" aria-label="Next section">→</button>
+          </div>
+        </nav>
+        <span class="band-folio num" id="bandFolioRight">003</span>
+        <span class="band-sep" aria-hidden="true"></span>
+        <button type="button" class="band-btn" id="openLoginModalBtn">
+          <span>Student Login</span>
+        </button>
+        <button type="button" class="band-btn" id="themePanelBtn" aria-expanded="false" aria-controls="themePanel" aria-haspopup="dialog">
+          <span class="band-btn-glyph" aria-hidden="true"></span>
+          <span class="band-btn-label">Themes</span>
+        </button>
+      </div>
+    </div>
+    <div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
+  </header>
+
+  <div class="pager-dropdown" id="pagerMenu" hidden>
+    <ol id="pagerDropdownList"></ol>
+  </div>
+
+  <div class="grid-overlay" id="gridOverlay" aria-hidden="true">
+    <div class="grid-overlay-inner">
+      <div class="grid-overlay-col"></div><div class="grid-overlay-col"></div>
+      <div class="grid-overlay-col"></div><div class="grid-overlay-col"></div>
+      <div class="grid-overlay-col"></div><div class="grid-overlay-col"></div>
+      <div class="grid-overlay-col"></div><div class="grid-overlay-col"></div>
+      <div class="grid-overlay-col"></div><div class="grid-overlay-col"></div>
+      <div class="grid-overlay-col"></div><div class="grid-overlay-col"></div>
+    </div>
+  </div>
+
+  <main id="main">
+    <!-- SECTION 01: AUTHENTICATION, INTERACTIVE STUDENT PASS & LIVE SEAT MATRIX -->
+    <section class="spread" id="s01" aria-labelledby="h01" data-sec-index="0" data-reveal>
+      <div class="spread-container">
+        <div class="spread-grid">
+          <div class="hero-masthead">
+            <span class="logotype logotype--hero">
+              <span class="logotype-brand">DTU</span><span class="logotype-rule"></span><span class="logotype-title">SETU-ZERO</span><span class="logotype-year">Spring 2026</span>
+            </span>
+            <span class="micro-upper" style="color:var(--ink-3);">Delhi Technological University · 24 Courses · Slots A–E · 22 Credit Ceiling</span>
+          </div>
+
+          <div class="hero-left">
+            <div>
+              <p class="kicker">01 — Authentication &amp; Student Registration Pass</p>
+              <h1 class="headline-display" id="h01" tabindex="-1">
+                <span class="line"><span class="line-inner">DTU SETU-ZERO</span></span>
+                <span class="line"><span class="line-inner">high-concurrency</span></span>
+                <span class="line"><span class="line-inner">seat registration.</span></span>
+              </h1>
+            </div>
+
+            <!-- Crisp Inline Roll Number Login Bar -->
+            <form class="login-bar" id="inlineLoginForm" aria-label="DTU Roll Number login">
+              <div class="login-field">
+                <label for="inlineRollInput">DTU Roll Number</label>
+                <input id="inlineRollInput" type="text" value="26/A02/031" placeholder="26/A02/031" autocomplete="username" required>
+              </div>
+              <div class="login-field">
+                <label for="inlinePassInput">Portal Password</label>
+                <input id="inlinePassInput" type="password" value="dtu@2026" placeholder="Enter password" autocomplete="current-password" required>
+              </div>
+              <button type="submit" class="login-submit-btn" id="inlineLoginBtn">Issue Pass</button>
+              <span class="login-error" id="inlineLoginError" role="alert"></span>
+            </form>
+
+            <!-- Interactive DTU Student Registration Pass Card -->
+            <article class="student-pass" id="studentPassCard" aria-label="DTU Student Registration Pass">
+              <div class="pass-head">
+                <div>
+                  <span class="micro-upper" style="display:block;margin-bottom:2px;">DTU Student Registration Pass</span>
+                  <span class="pass-roll num" id="passRoll">26/A02/031</span>
+                </div>
+                <span class="mono-meta" id="passId">DTU-S26-0031</span>
+              </div>
+
+              <div class="pass-grid">
+                <div class="pass-field">
+                  <span class="micro-upper">Student &amp; Branch</span>
+                  <span class="pass-val" id="passName">Aarav Sharma</span>
+                  <span class="mono-meta" id="passBranch">B.Tech CSE</span>
+                </div>
+                <div class="pass-field">
+                  <span class="micro-upper">Academic Term</span>
+                  <span class="pass-val" id="passSemester">Semester 2</span>
+                  <span class="mono-meta">Spring 2026 Window</span>
+                </div>
+                <div class="pass-field">
+                  <span class="micro-upper">Live Credit Tally</span>
+                  <span class="pass-val num" id="passCredits">16 / 22 Credits</span>
+                  <div class="pass-credit-track" aria-hidden="true">
+                    <div class="pass-credit-fill" id="passCreditFill"></div>
+                  </div>
+                </div>
+                <div class="pass-field">
+                  <span class="micro-upper">Redis Lock Latency</span>
+                  <span class="pass-val pass-val--accent num" id="passLatency">2.1 ms</span>
+                  <span class="mono-meta" id="passBackendMode">API: http://127.0.0.1:8001</span>
+                </div>
+              </div>
+
+              <div class="pass-slot-strip" id="passSlotStrip" aria-label="Locked elective slots A through E"></div>
+
+              <div class="pass-foot">
+                <div class="pass-actions">
+                  <a href="#s03" class="seg-btn" style="text-decoration:none;">Lock Electives ↓</a>
+                  <button type="button" class="seg-btn" id="passSwitchBtn">Switch Roll No.</button>
+                  <button type="button" class="seg-btn" id="passSyncBtn">Sync API</button>
+                  <button type="button" class="seg-btn" id="passResetBtn">Reset Locks</button>
+                </div>
+              </div>
+            </article>
+          </div>
+
+          <div class="hero-right">
+            <div class="controls-row">
+              <span class="h3-sub" style="font-size:15px;">Live elective seat matrix, one square per seat</span>
+              <div class="seg-group" role="group" aria-label="Group elective seats by">
+                <button type="button" class="seg-btn" data-matrix-mode="all" aria-pressed="true">All</button>
+                <button type="button" class="seg-btn" data-matrix-mode="slot" aria-pressed="false">Slot A–E</button>
+                <button type="button" class="seg-btn" data-matrix-mode="category" aria-pressed="false">Type</button>
+                <button type="button" class="seg-btn" data-matrix-mode="status" aria-pressed="false">Status</button>
+              </div>
+            </div>
+            <div id="chart01"></div>
+            <div id="cap01"></div>
+          </div>
+
+          <div class="hero-kpi-strip" aria-label="Live portal summary metrics">
+            <div class="kpi-cell">
+              <span class="kpi-num num" id="kpiTotalCourses">24</span>
+              <span class="kpi-cap">DTU catalog courses (6 pre-allotted core + 18 electives)</span>
+            </div>
+            <div class="kpi-cell">
+              <span class="kpi-num num" id="kpiCreditTally">16 / 22</span>
+              <span class="kpi-cap">live student credits tallied across core &amp; locked electives</span>
+            </div>
+            <div class="kpi-cell">
+              <span class="kpi-num num" id="kpiOpenSeats">—</span>
+              <span class="kpi-cap">elective seats currently open across Slots A, B, C, D &amp; E</span>
+            </div>
+            <div class="kpi-cell">
+              <span class="kpi-num num" id="kpiRedisLatency">2.1 ms</span>
+              <span class="kpi-cap">real-time Redis atomic seat-lock latency per transaction</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 02: COMPULSORY CORE ALLOTMENT (6 PRE-ALLOTTED, 16 CREDITS) -->
+    <section class="spread spread--spined" id="s02" aria-labelledby="h02" data-sec-index="1" data-reveal>
+      <div class="spread-container">
+        <div class="spread-grid">
+          <div class="page-left">
+            <h3 class="h3-sub" style="margin-bottom:var(--s-3);">22-credit semester budget (live stacked bar)</h3>
+            <div id="chart02a"></div>
+            <div id="cap02a"></div>
+
+            <h3 class="h3-sub" style="margin-top:var(--s-6);margin-bottom:var(--s-3);">Pre-allotted compulsory core subjects (16 credits)</h3>
+            <div id="chart02b"></div>
+            <div id="cap02b"></div>
+          </div>
+
+          <div class="page-right page-headline-first">
+            <p class="kicker">02 — Compulsory Core Allotment</p>
+            <h2 class="headline-h2" id="h02" tabindex="-1">
+              <span class="line"><span class="line-inner">Six compulsory core</span></span>
+              <span class="line"><span class="line-inner">subjects pre-allotted</span></span>
+              <span class="line"><span class="line-inner">at sixteen credits.</span></span>
+            </h2>
+            <hr class="rule-strong">
+            <div class="body-cols">
+              <div>
+                <p>Every B.Tech CSE Semester 2 student begins the registration window with six compulsory core subjects pre-allotted by the DTU Academic Registrar: Data Structures (CO102), Mathematics-II (AM102), Digital Electronics (EC102), Workshop Practice (ME106), Web Engineering (CS104), and Technical Communication (HU102).</p>
+                <p>Together these six foundational courses account for exactly 16 mandatory credits, leaving a 6-credit elective budget under the 22-credit semester cap.</p>
+              </div>
+              <div>
+                <p>Electives span five mutually exclusive timetable slots (Slots A through E). Locking any elective automatically reserves your seat in real time and enforces clash-free scheduling by disabling conflicting courses in that same slot.</p>
+                <p>The stacked credit bar opposite updates instantaneously whenever you lock or drop a Departmental (3 cr) or Open / FEC (2 cr) elective below.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 03: LIVE ELECTIVE SEAT WAFFLE MATRICES (18 ELECTIVES, SLOTS A–E) -->
+    <section class="spread" id="s03" aria-labelledby="h03" data-sec-index="2" data-reveal>
+      <div class="spread-container">
+        <div class="spread-grid">
+          <div class="page-full">
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:var(--s-5);align-items:end;">
+              <div>
+                <p class="kicker">03 — Interactive Seat Waffle Matrix &amp; Live Registration</p>
+                <h2 class="headline-h2" id="h03" tabindex="-1">
+                  <span class="line"><span class="line-inner">Lock elective seats</span></span>
+                  <span class="line"><span class="line-inner">across Slots A–E</span></span>
+                  <span class="line"><span class="line-inner">with zero clashes.</span></span>
+                </h2>
+              </div>
+              <div class="body-cols">
+                <div>
+                  <p>All 18 Open and Departmental Electives display an interactive seat-matrix grid where each square is an individual seat. Solid violet blocks are occupied by peers; outlined squares are open; your locked seat lights up in vermilion.</p>
+                </div>
+                <div>
+                  <p>Click <strong>LOCK SEAT</strong> (or click any open square directly) to reserve a seat and enforce instant slot clash detection across the remaining courses in that slot. Click <strong>DROP</strong> to release your seat immediately.</p>
+                </div>
+              </div>
+            </div>
+
+            <hr class="rule-strong">
+
+            <div class="action-toast" id="actionToast" role="status" aria-live="polite"></div>
+
+            <div class="controls-row">
+              <div style="display:flex;flex-wrap:wrap;gap:var(--s-2);align-items:center;">
+                <label class="sr-only" for="electiveSearch">Search electives</label>
+                <input type="search" id="electiveSearch" class="text-input" placeholder="Filter by code, title, faculty…">
+                <div class="seg-group" role="group" aria-label="Filter electives by slot">
+                  <button type="button" class="seg-btn" data-slot-filter="ALL" aria-pressed="true">All Slots</button>
+                  <button type="button" class="seg-btn" data-slot-filter="A" aria-pressed="false">Slot A</button>
+                  <button type="button" class="seg-btn" data-slot-filter="B" aria-pressed="false">Slot B</button>
+                  <button type="button" class="seg-btn" data-slot-filter="C" aria-pressed="false">Slot C</button>
+                  <button type="button" class="seg-btn" data-slot-filter="D" aria-pressed="false">Slot D</button>
+                  <button type="button" class="seg-btn" data-slot-filter="E" aria-pressed="false">Slot E</button>
+                </div>
+              </div>
+
+              <div style="display:flex;flex-wrap:wrap;gap:var(--s-2);align-items:center;">
+                <div class="seg-group" role="group" aria-label="Filter electives by type">
+                  <button type="button" class="seg-btn" data-type-filter="all" aria-pressed="true">All Types</button>
+                  <button type="button" class="seg-btn" data-type-filter="departmental" aria-pressed="false">Departmental</button>
+                  <button type="button" class="seg-btn" data-type-filter="open" aria-pressed="false">Open / FEC</button>
+                  <button type="button" class="seg-btn" data-type-filter="locked" aria-pressed="false">Locked Only</button>
+                </div>
+                <button type="button" class="fig-table-btn" id="simulateBurstBtn">Simulate Peer Burst</button>
+                <button type="button" class="fig-table-btn" id="resetLocksBtn">Reset All</button>
+              </div>
+            </div>
+
+            <div class="controls-row" style="margin-bottom:var(--s-3);">
+              <p class="mono-meta num" id="electiveCount" aria-live="polite">Showing 18 of 18 electives</p>
+              <div class="hm-ramp" style="margin-top:0;">
+                <span class="hm-ramp-item"><span class="hm-ramp-box" style="background:var(--vermilion);border:1px solid var(--ink);width:11px;height:11px;"></span>Your locked seat</span>
+                <span class="hm-ramp-item"><span class="hm-ramp-box" style="background:var(--violet);width:11px;height:11px;"></span>Peer occupied</span>
+                <span class="hm-ramp-item"><span class="hm-ramp-box" style="background:var(--violet-600);width:11px;height:11px;"></span>Critical (&ge;85% full)</span>
+                <span class="hm-ramp-item"><span class="hm-ramp-box" style="background:var(--paper);border:1px solid var(--ink-3);width:11px;height:11px;"></span>Available (click to lock)</span>
+              </div>
+            </div>
+
+            <div class="elective-grid" id="electiveGrid" aria-live="polite"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 04: LIVE SLOT DEMAND ROTATED-NUMERAL KPI BARS -->
+    <section class="spread spread--spined" id="s04" aria-labelledby="h04" data-sec-index="3" data-reveal>
+      <div class="spread-container">
+        <div class="spread-grid">
+          <div class="page-left spread-04-left">
+            <div class="limits-lead-stat" id="limitsLeadStat">
+              <span class="micro-upper" id="limitsLeadKicker">Live Demand · All Slots A–E</span>
+              <span class="limits-lead-num num" id="limitsLeadNum">—</span>
+              <p class="lede" id="limitsLeadCap" style="max-width:36ch;">Live aggregate seat occupancy across all 18 DTU electives.</p>
+            </div>
+            <div>
+              <hr class="rule-strong" style="margin-top:0;">
+              <div class="body-cols">
+                <div>
+                  <p>Switch between Slots A through E to inspect real-time fill pressure across Departmental Electives (CSE, ECE, Data Science) versus Open &amp; FEC electives before committing your remaining credits.</p>
+                </div>
+                <div>
+                  <p>Every lock, drop, or concurrency burst updates these rolling rotated-numeral KPI bars in sync with the underlying seat inventory and expandable HTML data table.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="page-right page-headline-first">
+            <p class="kicker">04 — Slot Demand &amp; Headroom</p>
+            <h2 class="headline-h2" id="h04" tabindex="-1">
+              <span class="line"><span class="line-inner">Track live seat</span></span>
+              <span class="line"><span class="line-inner">utilization across</span></span>
+              <span class="line"><span class="line-inner">every time slot.</span></span>
+            </h2>
+            <hr class="rule-strong">
+            <div class="controls-row">
+              <div class="seg-group" role="group" aria-label="Filter KPI bars by slot">
+                <button type="button" class="seg-btn" data-limit-slot="ALL" aria-pressed="true">All Slots</button>
+                <button type="button" class="seg-btn" data-limit-slot="A" aria-pressed="false">Slot A</button>
+                <button type="button" class="seg-btn" data-limit-slot="B" aria-pressed="false">Slot B</button>
+                <button type="button" class="seg-btn" data-limit-slot="C" aria-pressed="false">Slot C</button>
+                <button type="button" class="seg-btn" data-limit-slot="D" aria-pressed="false">Slot D</button>
+                <button type="button" class="seg-btn" data-limit-slot="E" aria-pressed="false">Slot E</button>
+              </div>
+            </div>
+            <p class="sr-only" id="limitsLive" aria-live="polite"></p>
+            <div id="chart04"></div>
+            <div id="cap04"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 05: 10x10 LIVE WAFFLE LATTICE & SLOT CONTENTION HEATMAP -->
+    <section class="spread spread--spined" id="s05" aria-labelledby="h05" data-sec-index="4" data-reveal>
+      <div class="spread-container">
+        <div class="spread-grid">
+          <div class="page-left">
+            <div class="controls-row">
+              <h3 class="h3-sub" style="font-size:15px;">10×10 live open-seat waffle lattice</h3>
+              <div class="seg-group" role="group" aria-label="Filter waffle by slot">
+                <button type="button" class="seg-btn" data-waffle-slot="ALL" aria-pressed="true">All</button>
+                <button type="button" class="seg-btn" data-waffle-slot="A" aria-pressed="false">A</button>
+                <button type="button" class="seg-btn" data-waffle-slot="B" aria-pressed="false">B</button>
+                <button type="button" class="seg-btn" data-waffle-slot="C" aria-pressed="false">C</button>
+                <button type="button" class="seg-btn" data-waffle-slot="D" aria-pressed="false">D</button>
+                <button type="button" class="seg-btn" data-waffle-slot="E" aria-pressed="false">E</button>
+              </div>
+            </div>
+            <div class="waffle-stage">
+              <div id="chart05a"></div>
+              <div class="waffle-stat-box">
+                <div class="waffle-rot-frame" id="waffleRotStat"></div>
+                <p class="fig-text" style="max-width:18ch;">in 100 elective seats remain open right now</p>
+              </div>
+            </div>
+            <div id="cap05a"></div>
+          </div>
+
+          <div class="page-right">
+            <p class="kicker">05 — Contention Matrix</p>
+            <h2 class="headline-h2" id="h05" tabindex="-1">
+              <span class="line"><span class="line-inner">Spot high-contention</span></span>
+              <span class="line"><span class="line-inner">slots before seats</span></span>
+              <span class="line"><span class="line-inner">reach zero.</span></span>
+            </h2>
+            <hr class="rule-strong">
+
+            <div class="controls-row">
+              <label class="range-control" for="hmThreshold">
+                <span>Highlight &ge; <strong id="hmThresholdVal" class="num">0</strong> %</span>
+                <input type="range" id="hmThreshold" min="0" max="90" step="5" value="0">
+              </label>
+              <span class="mono-meta num" id="hmLiveCount" aria-live="polite">25 of 25 cells</span>
+            </div>
+
+            <div id="chart05b"></div>
+            <div class="hm-ramp" aria-label="Heatmap intensity scale">
+              <span class="micro-upper" style="margin-right:var(--s-1);">Fill %</span>
+              <span class="hm-ramp-item"><span class="hm-ramp-box" style="background:var(--violet-100);"></span>0–24%</span>
+              <span class="hm-ramp-item"><span class="hm-ramp-box" style="background:var(--violet-200);"></span>25–41%</span>
+              <span class="hm-ramp-item"><span class="hm-ramp-box" style="background:var(--violet-300);"></span>42–57%</span>
+              <span class="hm-ramp-item"><span class="hm-ramp-box" style="background:var(--violet-400);"></span>58–71%</span>
+              <span class="hm-ramp-item"><span class="hm-ramp-box" style="background:var(--violet-500);"></span>72–84%</span>
+              <span class="hm-ramp-item"><span class="hm-ramp-box" style="background:var(--violet-600);"></span>85%+</span>
+            </div>
+            <div id="cap05b"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 06: TIMETABLE BOARD, FULL 24-COURSE LEDGER & CSV EXPORT -->
+    <section class="spread" id="s06" aria-labelledby="h06" data-sec-index="5" data-reveal>
+      <div class="spread-container">
+        <div class="spread-grid">
+          <div class="page-full">
+            <p class="kicker">06 — My Slot Timetable &amp; Full 24-Course Ledger</p>
+            <h2 class="headline-h2" id="h06" tabindex="-1">
+              <span class="line"><span class="line-inner">Verify your slot</span></span>
+              <span class="line"><span class="line-inner">timetable and export</span></span>
+              <span class="line"><span class="line-inner">your registration slip.</span></span>
+            </h2>
+            <hr class="rule-strong">
+
+            <h3 class="h3-sub" style="font-size:15px;margin-bottom:var(--s-3);">Clash-free elective slot matrix (Slots A–E)</h3>
+            <div class="slot-board" id="slotTimetable"></div>
+
+            <div style="margin-top:var(--s-6);padding-top:var(--s-5);border-top:1px solid var(--ink);">
+              <div class="controls-row">
+                <div>
+                  <h3 class="h3-sub">Complete DTU Catalog Ledger (24 Courses)</h3>
+                  <p class="mono-meta num" id="ledgerCount" aria-live="polite" style="margin-top:4px;">Showing 24 of 24 DTU courses</p>
+                </div>
+                <div style="display:flex;flex-wrap:wrap;gap:var(--s-2);align-items:center;">
+                  <label class="sr-only" for="ledgerSearch">Search all 24 courses</label>
+                  <input type="search" id="ledgerSearch" class="text-input" placeholder="Search all 24 courses…">
+                  <div class="seg-group" role="group" aria-label="Filter catalog ledger">
+                    <button type="button" class="seg-btn" data-ledger-filter="all" aria-pressed="true">All (24)</button>
+                    <button type="button" class="seg-btn" data-ledger-filter="core" aria-pressed="false">Core (6)</button>
+                    <button type="button" class="seg-btn" data-ledger-filter="electives" aria-pressed="false">Electives (18)</button>
+                    <button type="button" class="seg-btn" data-ledger-filter="registered" aria-pressed="false">My Slip</button>
+                  </div>
+                  <button type="button" class="fig-table-btn" id="downloadCsvBtn">Download CSV ↓</button>
+                </div>
+              </div>
+              <div id="chart06b"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="colophon" role="contentinfo">
+    <div class="spread-container">
+      <div class="colophon-grid">
+        <div class="colophon-col">
+          <span class="logotype logotype--footer">
+            <span class="logotype-brand">DTU</span><span class="logotype-rule"></span><span class="logotype-title">SETU-ZERO</span><span class="logotype-year">2026</span>
+          </span>
+          <span class="micro-upper" style="margin-top:var(--s-1);">Delhi Technological University</span>
+        </div>
+        <div class="colophon-col">
+          <span class="micro-upper">Registration Rules</span>
+          <p>6 compulsory core subjects (16 credits) are pre-allotted. Students may lock up to 6 additional elective credits (22 max) across non-overlapping Slots A through E.</p>
+        </div>
+        <div class="colophon-col">
+          <span class="micro-upper">API &amp; Concurrency</span>
+          <p>Configured with USE_MOCK_API = false targeting http://127.0.0.1:8001 (/api/login, /api/courses, /api/register, /api/drop, /api/reset) with seamless offline local-state fallback.</p>
+        </div>
+        <div class="colophon-col">
+          <span class="micro-upper">Shortcuts &amp; Accessibility</span>
+          <p>Press J / K or 1–6 to jump between sections, G to toggle the 12-column editorial grid, and open Themes in the header bar for 7 WCAG 2.2 AA palettes.</p>
+        </div>
+      </div>
+      <div class="colophon-bottom">
+        <span class="mono-meta">DTU SETU-ZERO · Shahbad Daulatpur, Bawana Road, Delhi 110042</span>
+        <a href="#s01" class="back-top">Back to top ↑</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Student Authentication Modal -->
+  <dialog id="loginModal" class="auth-modal" aria-labelledby="loginModalTitle">
+    <div id="loginModalInner">
+      <div class="theme-panel-band">
+        <div class="theme-panel-band-left">
+          <span class="band-folio num">ID</span>
+          <h2 id="loginModalTitle">DTU Student Authentication</h2>
+        </div>
+        <button type="button" class="band-btn" id="loginModalClose">
+          <span>Close</span>
+          <span class="band-close-x" aria-hidden="true"></span>
+        </button>
+      </div>
+      <div class="auth-modal-body">
+        <p class="fig-text">Authenticate with your DTU Roll Number and portal password to issue a fresh Student Registration Pass and load your locked seats from SETU-ZERO.</p>
+        <form class="auth-modal-form" id="modalLoginForm">
+          <div class="login-field">
+            <label for="modalRollInput">DTU Roll Number</label>
+            <input id="modalRollInput" type="text" value="26/A02/031" placeholder="e.g. 26/A02/031" required>
+          </div>
+          <div class="login-field">
+            <label for="modalPassInput">Password</label>
+            <input id="modalPassInput" type="password" value="dtu@2026" placeholder="Enter password" required>
+          </div>
+          <span class="login-error" id="modalLoginError" role="alert"></span>
+          <div class="auth-modal-actions">
+            <button type="button" class="seg-btn" id="modalQuickDemoBtn">Use 26/A02/031</button>
+            <button type="submit" class="login-submit-btn">Generate Student Pass</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- 7-Theme Control Panel Drawer -->
+  <dialog id="themePanel" class="theme-panel" aria-labelledby="themePanelTitle">
+    <div class="theme-panel-inner" id="themePanelInner">
+      <div class="theme-panel-band">
+        <div class="theme-panel-band-left">
+          <span class="band-folio num">CP</span>
+          <h2 id="themePanelTitle">Theme Control Panel</h2>
+        </div>
+        <button type="button" class="band-btn" id="themePanelClose">
+          <span>Close</span>
+          <span class="band-close-x" aria-hidden="true"></span>
+        </button>
+      </div>
+      <div class="theme-panel-body">
+        <p class="mono-meta">Colour theme</p>
+        <p class="theme-panel-lede">Recolours every spread, seat matrix, waffle chart, and control. Layout stays identical.</p>
+        <fieldset class="theme-list" id="themeList">
+          <legend class="sr-only">Colour theme</legend>
+        </fieldset>
+      </div>
+      <div class="theme-panel-footer">
+        <button type="button" class="seg-btn" id="themeReset">Reset to default</button>
+        <span class="mono-meta" id="themeStorageNote">Saved on this device</span>
+      </div>
+      <p id="themeStatus" role="status" aria-live="polite" class="sr-only"></p>
+    </div>
+  </dialog>
+
+  <div role="tooltip" id="tt" hidden>
+    <div class="tt-cat" id="ttCat"></div>
+    <div class="tt-val" id="ttVal"></div>
+    <div class="tt-sub" id="ttSub"></div>
+  </div>
+  <div class="sr-only" id="liveRegion" aria-live="polite"></div>
+
+  <script type="module" src="./src/main.ts"></script>
+</body>
+</html>
