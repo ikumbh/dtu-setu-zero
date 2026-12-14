@@ -839,6 +839,7 @@ async function boot(): Promise<void> {
     courses = bootFetch.data.courses;
   }
   syncAllViews();
+  openLoginModal();
 }
 
 void boot();

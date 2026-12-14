@@ -345,7 +345,7 @@ export async function apiLogin(rollNumber: string, password: string): Promise<Ap
           ok: false,
           mode: 'live',
           latencyMs,
-          error: (json && typeof json.error === 'string' && json.error) || 'Invalid roll number or password.',
+          error: (json && typeof json.detail === 'string' && json.detail || typeof json.error === 'string' && json.error) || 'Invalid roll number or password.',
         };
       }
     } catch {
@@ -414,7 +414,7 @@ export async function apiRegisterCourse(rollNumber: string, courseCode: string):
     try {
       const { res, elapsedMs } = await fetchWithTimeout(`${API_BASE_URL}/api/register`, {
         method: 'POST',
-        body: JSON.stringify({ rollNumber: cleanRoll, courseCode }),
+        body: JSON.stringify({ rollNumber: cleanRoll, courseId: courseCode }),
       });
       const json = (await res.json().catch(() => null)) as Record<string, unknown> | null;
       const latencyMs = extractLatency(json, elapsedMs);
@@ -436,7 +436,7 @@ export async function apiRegisterCourse(rollNumber: string, courseCode: string):
           ok: false,
           mode: 'live',
           latencyMs,
-          error: (json && typeof json.error === 'string' && json.error)
+          error: (json && typeof json.detail === 'string' && json.detail || typeof json.error === 'string' && json.error)
             || (json && typeof json.message === 'string' && json.message)
             || `Could not lock seat in ${courseCode}.`,
         };
@@ -456,7 +456,7 @@ export async function apiDropCourse(rollNumber: string, courseCode: string): Pro
     try {
       const { res, elapsedMs } = await fetchWithTimeout(`${API_BASE_URL}/api/drop`, {
         method: 'POST',
-        body: JSON.stringify({ rollNumber: cleanRoll, courseCode }),
+        body: JSON.stringify({ rollNumber: cleanRoll, courseId: courseCode }),
       });
       const json = (await res.json().catch(() => null)) as Record<string, unknown> | null;
       const latencyMs = extractLatency(json, elapsedMs);
@@ -478,7 +478,7 @@ export async function apiDropCourse(rollNumber: string, courseCode: string): Pro
           ok: false,
           mode: 'live',
           latencyMs,
-          error: (json && typeof json.error === 'string' && json.error)
+          error: (json && typeof json.detail === 'string' && json.detail || typeof json.error === 'string' && json.error)
             || (json && typeof json.message === 'string' && json.message)
             || `Could not drop ${courseCode}.`,
         };
