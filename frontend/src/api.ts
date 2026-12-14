@@ -248,11 +248,17 @@ interface RawRemoteCourse {
 function mergeRemoteCourses(payload: unknown, fallbackCourses: Course[]): Course[] {
   const base = fallbackCourses.map((c) => ({ ...c }));
   let list: RawRemoteCourse[] = [];
+  const lockedSet = new Set<string>();
 
   if (Array.isArray(payload)) {
     list = payload as RawRemoteCourse[];
   } else if (payload && typeof payload === 'object') {
     const obj = payload as Record<string, unknown>;
+    if (Array.isArray(obj.lockedCourseIds)) {
+      obj.lockedCourseIds.forEach((id) => {
+        if (typeof id === 'string') lockedSet.add(id.trim().toUpperCase());
+      });
+    }
     if (Array.isArray(obj.courses)) {
       list = obj.courses as RawRemoteCourse[];
     } else if (Array.isArray(obj.core) || Array.isArray(obj.electives)) {
@@ -292,7 +298,7 @@ function mergeRemoteCourses(payload: unknown, fallbackCourses: Course[]): Course
 
     const locked = course.kind === 'core'
       ? true
-      : Boolean(remote.locked ?? remote.registered ?? remote.isEnrolled ?? remote.isLocked ?? course.locked);
+      : lockedSet.has(course.code.toUpperCase()) || Boolean(remote.locked ?? remote.registered ?? remote.isEnrolled ?? remote.isLocked ?? course.locked);
 
     return {
       ...course,
