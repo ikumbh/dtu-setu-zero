@@ -1,5 +1,11 @@
-venv/
 __pycache__/
-*.db*
+*.py[cod]
+*.db
+*.db-wal
+*.db-shm
+.venv/
+venv/
+.env
 node_modules/
 .DS_Store
+*.log
