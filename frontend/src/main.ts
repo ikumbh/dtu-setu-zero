@@ -493,19 +493,16 @@ async function boot(): Promise<void> {
   const passBackendMode = document.getElementById('passBackendMode');
   const passSlotStrip = document.getElementById('passSlotStrip');
 
-  const inlineLoginForm = document.getElementById('inlineLoginForm') as HTMLFormElement | null;
-  const inlineRollInput = document.getElementById('inlineRollInput') as HTMLInputElement | null;
-  const inlinePassInput = document.getElementById('inlinePassInput') as HTMLInputElement | null;
-  const inlineLoginError = document.getElementById('inlineLoginError');
+  const SESSION_ROLL_KEY = 'dtu.setuzero.session.roll';
+  let isAuthenticated = false;
 
-  const loginModal = document.getElementById('loginModal') as HTMLDialogElement | null;
-  const openLoginModalBtn = document.getElementById('openLoginModalBtn');
-  const loginModalClose = document.getElementById('loginModalClose');
-  const modalLoginForm = document.getElementById('modalLoginForm') as HTMLFormElement | null;
-  const modalRollInput = document.getElementById('modalRollInput') as HTMLInputElement | null;
-  const modalPassInput = document.getElementById('modalPassInput') as HTMLInputElement | null;
-  const modalLoginError = document.getElementById('modalLoginError');
-  const modalQuickDemoBtn = document.getElementById('modalQuickDemoBtn');
+  const authGate = document.getElementById('authGate');
+  const gateLoginForm = document.getElementById('gateLoginForm') as HTMLFormElement | null;
+  const gateRollInput = document.getElementById('gateRollInput') as HTMLInputElement | null;
+  const gatePassInput = document.getElementById('gatePassInput') as HTMLInputElement | null;
+  const gateLoginError = document.getElementById('gateLoginError');
+  const gateFillDemoBtn = document.getElementById('gateFillDemoBtn');
+  const officialPrintSlip = document.getElementById('officialPrintSlip');
 
   function showToast(msg: string, tone: 'ok' | 'err' = 'ok'): void {
     if (!actionToast) return;
@@ -587,22 +584,53 @@ async function boot(): Promise<void> {
 
   // ── Actions (Wired to Backend API with Local Fallback) ────────────────────
 
+  function lockOutPortal(): void {
+    isAuthenticated = false;
+    try {
+      sessionStorage.removeItem(SESSION_ROLL_KEY);
+    } catch {
+      // ignore
+    }
+    document.body.classList.add('is-locked-out');
+    if (authGate) authGate.hidden = false;
+    if (gatePassInput) gatePassInput.value = '';
+    if (gateLoginError) gateLoginError.textContent = '';
+    gateRollInput?.focus();
+  }
+
+  function unlockPortal(roll: string): void {
+    isAuthenticated = true;
+    try {
+      sessionStorage.setItem(SESSION_ROLL_KEY, roll);
+    } catch {
+      // ignore
+    }
+    document.body.classList.remove('is-locked-out');
+    if (authGate) authGate.hidden = true;
+  }
+
   async function handleAuthenticate(roll: string, password: string, errorHost: HTMLElement | null): Promise<boolean> {
     if (errorHost) errorHost.textContent = '';
-    const res = await apiLogin(roll, password);
+    const cleanRoll = roll.trim().toUpperCase();
+    if (!/^(2K\d{2}|\d{2})\/[A-Z0-9]{2,5}\/\d{2,4}$/.test(cleanRoll)) {
+      if (errorHost) errorHost.textContent = 'Enter a valid DTU roll number (e.g. 26/A02/031 or 2K26/CO/031).';
+      return false;
+    }
+    if (password.trim().length < 4) {
+      if (errorHost) errorHost.textContent = 'Enter a portal password (at least 4 characters).';
+      return false;
+    }
+
+    const res = await apiLogin(cleanRoll, password);
     lastLatencyMs = res.latencyMs;
     backendMode = res.mode;
 
     if (!res.ok || !res.data) {
       if (errorHost) errorHost.textContent = res.error || 'Authentication failed.';
-      renderStudentPassAndKpis();
       return false;
     }
 
     student = res.data.student;
-    if (inlineRollInput) inlineRollInput.value = student.rollNumber;
-    if (modalRollInput) modalRollInput.value = student.rollNumber;
-
     const courseRes = await apiFetchCourses(student.rollNumber);
     lastLatencyMs = courseRes.latencyMs;
     backendMode = courseRes.mode;
@@ -610,19 +638,110 @@ async function boot(): Promise<void> {
       courses = courseRes.data.courses;
     }
 
-    const passCard = document.getElementById('studentPassCard');
-    if (passCard && !REDUCED_MOTION) {
-      passCard.classList.remove('is-refreshed');
-      void passCard.offsetWidth;
-      passCard.classList.add('is-refreshed');
-    }
-
+    unlockPortal(student.rollNumber);
     syncAllViews();
+    void refreshTelemetry();
     showToast(
-      `Pass issued for ${student.rollNumber} (${student.branch}, Sem ${student.semester}) · Redis latency ${fmt(lastLatencyMs, 1)} ms`,
+      `Authenticated ${student.rollNumber} (${student.branch}, Sem ${student.semester}) · Redis latency ${fmt(lastLatencyMs, 1)} ms`,
       'ok'
     );
     return true;
+  }
+
+  function renderCleanRegistrationSlip(): void {
+    if (!officialPrintSlip) return;
+    const registered = courses.filter((c) => c.locked);
+    const totalCredits = registered.reduce((sum, c) => sum + c.credits, 0);
+    const nowStr = new Date().toLocaleString('en-IN', {
+      dateStyle: 'medium',
+      timeStyle: 'short',
+    });
+
+    const rowsHtml = registered
+      .map((c) => {
+        const typeLabel = c.kind === 'core' ? 'Compulsory Core' : c.kind === 'departmental' ? 'Dept. Elective' : 'Open / FEC';
+        const seatLabel = c.kind === 'core' ? 'Pre-Allotted' : `Seat #${(c.mySeatIndex ?? Math.max(0, c.filled - 1)) + 1}`;
+        return `
+          <tr>
+            <td style="font-family:monospace;font-weight:600;">${c.code}</td>
+            <td><strong>${c.title}</strong><br><span style="font-size:10px;color:#555;">${c.faculty}</span></td>
+            <td>${typeLabel}</td>
+            <td>${c.slot === 'CORE' ? 'Core' : 'Slot ' + c.slot}<br><span style="font-size:10px;color:#555;">${c.schedule}</span></td>
+            <td>${c.room}</td>
+            <td>${seatLabel}</td>
+            <td class="slip-num">${c.credits}</td>
+          </tr>
+        `;
+      })
+      .join('');
+
+    officialPrintSlip.innerHTML = `
+      <div class="slip-header">
+        <div>
+          <div class="slip-uni">DELHI TECHNOLOGICAL UNIVERSITY</div>
+          <div class="slip-sub">DTU SETU-ZERO · Official Semester 2 Course Registration Slip (Spring 2026)</div>
+        </div>
+        <div style="text-align:right;font-family:monospace;font-size:11px;">
+          <div><strong>PASS ID:</strong> ${student.passId}</div>
+          <div><strong>ISSUED:</strong> ${nowStr}</div>
+        </div>
+      </div>
+
+      <div class="slip-meta-grid">
+        <div>
+          <span class="slip-field-label">Roll Number</span>
+          <span class="slip-field-val" style="font-family:monospace;">${student.rollNumber}</span>
+        </div>
+        <div>
+          <span class="slip-field-label">Student Name</span>
+          <span class="slip-field-val">${student.name}</span>
+        </div>
+        <div>
+          <span class="slip-field-label">Program &amp; Semester</span>
+          <span class="slip-field-val">${student.branch} · Sem ${student.semester}</span>
+        </div>
+        <div>
+          <span class="slip-field-label">Registered Subjects</span>
+          <span class="slip-field-val">${registered.length} Courses (${registered.filter((c) => c.kind !== 'core').length} Electives)</span>
+        </div>
+        <div>
+          <span class="slip-field-label">Credit Tally</span>
+          <span class="slip-field-val">${totalCredits} / ${MAX_CREDITS} Credits</span>
+        </div>
+        <div>
+          <span class="slip-field-label">Verification Engine</span>
+          <span class="slip-field-val">Redis Atomic Lock Verified</span>
+        </div>
+      </div>
+
+      <table class="slip-table">
+        <thead>
+          <tr>
+            <th>Code</th>
+            <th>Course Title &amp; Faculty</th>
+            <th>Category</th>
+            <th>Slot &amp; Timing</th>
+            <th>Venue</th>
+            <th>Allotment</th>
+            <th class="slip-num">Credits</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${rowsHtml}
+        </tbody>
+        <tfoot>
+          <tr>
+            <td colspan="6">TOTAL REGISTERED SEMESTER CREDITS (MAX ${MAX_CREDITS} CREDITS PERMITTED)</td>
+            <td class="slip-num">${totalCredits} cr</td>
+          </tr>
+        </tfoot>
+      </table>
+
+      <div class="slip-footer">
+        <span>Generated via DTU SETU-ZERO Portal · Shahbad Daulatpur, Bawana Road, Delhi 110042</span>
+        <span>Student Signature: ________________________</span>
+      </div>
+    `;
   }
 
   async function handleLockSeat(courseCode: string): Promise<void> {
@@ -779,49 +898,23 @@ async function boot(): Promise<void> {
     }
   }
 
-  // ── Bind Login Bar, Login Modal, Burst & Reset Buttons ────────────────────
+  // ── Bind Non-Cancelable Login Wall, Logout & Print Slip ───────────────────
 
-  inlineLoginForm?.addEventListener('submit', async (e) => {
+  gateFillDemoBtn?.addEventListener('click', () => {
+    if (gateRollInput) gateRollInput.value = '26/A02/031';
+    if (gatePassInput) gatePassInput.value = 'dtu@2026';
+    if (gateLoginError) gateLoginError.textContent = '';
+  });
+
+  gateLoginForm?.addEventListener('submit', async (e) => {
     e.preventDefault();
-    const roll = inlineRollInput?.value || '26/A02/031';
-    const pass = inlinePassInput?.value || '';
-    await handleAuthenticate(roll, pass, inlineLoginError);
+    const roll = gateRollInput?.value || '';
+    const pass = gatePassInput?.value || '';
+    await handleAuthenticate(roll, pass, gateLoginError);
   });
 
-  function openLoginModal(): void {
-    if (!loginModal || loginModal.open) return;
-    if (modalRollInput) modalRollInput.value = student.rollNumber;
-    if (modalPassInput) modalPassInput.value = 'dtu@2026';
-    if (modalLoginError) modalLoginError.textContent = '';
-    loginModal.showModal();
-    modalRollInput?.focus();
-  }
-
-  function closeLoginModal(): void {
-    if (loginModal?.open) loginModal.close();
-  }
-
-  openLoginModalBtn?.addEventListener('click', openLoginModal);
-  document.getElementById('passSwitchBtn')?.addEventListener('click', openLoginModal);
-  loginModalClose?.addEventListener('click', closeLoginModal);
-  loginModal?.addEventListener('click', (e) => {
-    if (e.target === loginModal) closeLoginModal();
-  });
-
-  modalQuickDemoBtn?.addEventListener('click', async () => {
-    if (modalRollInput) modalRollInput.value = '26/A02/031';
-    if (modalPassInput) modalPassInput.value = 'dtu@2026';
-    const ok = await handleAuthenticate('26/A02/031', 'dtu@2026', modalLoginError);
-    if (ok) closeLoginModal();
-  });
-
-  modalLoginForm?.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const roll = modalRollInput?.value || '26/A02/031';
-    const pass = modalPassInput?.value || '';
-    const ok = await handleAuthenticate(roll, pass, modalLoginError);
-    if (ok) closeLoginModal();
-  });
+  document.getElementById('logoutBtn')?.addEventListener('click', lockOutPortal);
+  document.getElementById('passSwitchBtn')?.addEventListener('click', lockOutPortal);
 
   document.getElementById('passResetBtn')?.addEventListener('click', () => void handleResetAll());
   document.getElementById('resetLocksBtn')?.addEventListener('click', () => void handleResetAll());
@@ -834,6 +927,7 @@ async function boot(): Promise<void> {
     showToast(`Exported Spring 2026 .ics calendar for ${student.rollNumber}.`, 'ok');
   });
   document.getElementById('printSlipBtn')?.addEventListener('click', () => {
+    renderCleanRegistrationSlip();
     window.print();
   });
 
@@ -913,7 +1007,7 @@ async function boot(): Promise<void> {
       if (pager.isDropdownOpen()) pager.closeDropdown(true);
       return;
     }
-    if (themePanel.isOpen() || loginModal?.open) return;
+    if (!isAuthenticated || themePanel.isOpen()) return;
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     const tag = document.activeElement?.tagName;
     if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
@@ -934,18 +1028,32 @@ async function boot(): Promise<void> {
     }
   });
 
-  // Initial sync from backend (GET /api/courses?rollNumber=26/A02/031) with instant local fallback
-  syncAllViews();
-  const bootFetch = await apiFetchCourses(student.rollNumber);
-  lastLatencyMs = bootFetch.latencyMs;
-  backendMode = bootFetch.mode;
-  if (bootFetch.ok && bootFetch.data) {
-    courses = bootFetch.data.courses;
+  // Enforce login gate on initial load unless already authenticated in this tab session
+  let savedRoll: string | null = null;
+  try {
+    savedRoll = sessionStorage.getItem(SESSION_ROLL_KEY);
+  } catch {
+    savedRoll = null;
   }
-  syncAllViews();
-  void refreshTelemetry();
-  window.setInterval(() => void refreshTelemetry(), 6000);
-  openLoginModal();
+
+  if (savedRoll) {
+    student = buildStudentProfile(savedRoll);
+    const bootFetch = await apiFetchCourses(student.rollNumber);
+    lastLatencyMs = bootFetch.latencyMs;
+    backendMode = bootFetch.mode;
+    if (bootFetch.ok && bootFetch.data) {
+      courses = bootFetch.data.courses;
+    }
+    unlockPortal(student.rollNumber);
+    syncAllViews();
+    void refreshTelemetry();
+  } else {
+    lockOutPortal();
+  }
+
+  window.setInterval(() => {
+    if (isAuthenticated) void refreshTelemetry();
+  }, 6000);
 }
 
 void boot();

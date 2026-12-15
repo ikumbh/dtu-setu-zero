@@ -975,16 +975,166 @@
       .telemetry-row > :nth-child(4), .telemetry-row > :nth-child(5) { display: none; }
     }
 
+    /* Hard Full-Screen Authentication Wall */
+    body.is-locked-out > header.band,
+    body.is-locked-out > main,
+    body.is-locked-out > footer.colophon {
+      display: none !important;
+    }
+    .auth-wall {
+      position: fixed;
+      inset: 0;
+      z-index: 900;
+      background: var(--paper);
+      color: var(--ink);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      overflow-y: auto;
+    }
+    .auth-wall[hidden] {
+      display: none !important;
+    }
+    .auth-wall-band {
+      height: 40px;
+      background: var(--band);
+      color: var(--white);
+      padding: 0 var(--outer-margin);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+    }
+    .auth-wall-center {
+      width: min(460px, calc(100vw - 32px));
+      margin: auto;
+      padding: var(--s-6) 0;
+    }
+    .auth-wall-card {
+      border: 1px solid var(--ink);
+      background: var(--paper-raised);
+      padding: var(--s-5);
+      display: flex;
+      flex-direction: column;
+      gap: var(--s-4);
+    }
+    .auth-wall-foot {
+      padding: var(--s-3) var(--outer-margin);
+      border-top: 1px solid var(--rule);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: var(--s-2);
+    }
+
+    /* Official Single-Page Registration Slip (Print Only) */
+    #officialPrintSlip {
+      display: none;
+    }
     @media print {
-      .band, .pager-dropdown, .grid-overlay, .login-bar, .controls-row,
-      .pass-actions, .lock-btn, .fig-table-btn, .colophon, #tt, .telemetry-panel,
-      #s03, #s04, #s05 { display: none !important; }
-      body, .spread { background: #FFFFFF !important; color: #000000 !important; padding: 12px 0 !important; border: 0 !important; }
-      .student-pass, .slot-board-cell { border: 1px solid #000000 !important; break-inside: avoid; }
+      @page {
+        size: A4 portrait;
+        margin: 14mm;
+      }
+      body > *:not(#officialPrintSlip) {
+        display: none !important;
+      }
+      body {
+        background: #FFFFFF !important;
+        color: #111111 !important;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
+      #officialPrintSlip {
+        display: block !important;
+        font-family: "Geist", Arial, sans-serif;
+        color: #111111;
+        width: 100%;
+      }
+      .slip-header {
+        border-bottom: 2px solid #111111;
+        padding-bottom: 10px;
+        margin-bottom: 14px;
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+      }
+      .slip-uni {
+        font-size: 18px;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+      }
+      .slip-sub {
+        font-size: 11px;
+        color: #444444;
+        margin-top: 2px;
+      }
+      .slip-meta-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 10px 16px;
+        border: 1px solid #111111;
+        padding: 10px 12px;
+        margin-bottom: 16px;
+        background: #FAFAFA;
+      }
+      .slip-field-label {
+        font-size: 9px;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: #555555;
+        display: block;
+      }
+      .slip-field-val {
+        font-size: 13px;
+        font-weight: 600;
+        color: #111111;
+      }
+      .slip-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 11.5px;
+        margin-bottom: 16px;
+      }
+      .slip-table th {
+        text-align: left;
+        border-top: 1.5px solid #111111;
+        border-bottom: 1.5px solid #111111;
+        padding: 6px 8px;
+        font-size: 10px;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        background: #F2F2F2;
+      }
+      .slip-table td {
+        padding: 6px 8px;
+        border-bottom: 1px solid #CCCCCC;
+        vertical-align: top;
+      }
+      .slip-table tfoot td {
+        border-top: 1.5px solid #111111;
+        border-bottom: 1.5px solid #111111;
+        font-weight: 700;
+        padding: 7px 8px;
+        background: #FAFAFA;
+      }
+      .slip-num {
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+      }
+      .slip-footer {
+        margin-top: 24px;
+        padding-top: 10px;
+        border-top: 1px solid #999999;
+        display: flex;
+        justify-content: space-between;
+        font-size: 10px;
+        color: #444444;
+      }
     }
   </style>
 </head>
-<body>
+<body class="is-locked-out">
   <a class="skip-link" href="#main">Skip to content</a>
 
   <header class="band" role="banner">
@@ -1020,8 +1170,8 @@
         </nav>
         <span class="band-folio num" id="bandFolioRight">003</span>
         <span class="band-sep" aria-hidden="true"></span>
-        <button type="button" class="band-btn" id="openLoginModalBtn">
-          <span>Student Login</span>
+        <button type="button" class="band-btn" id="logoutBtn">
+          <span>Log Out</span>
         </button>
         <button type="button" class="band-btn" id="themePanelBtn" aria-expanded="false" aria-controls="themePanel" aria-haspopup="dialog">
           <span class="band-btn-glyph" aria-hidden="true"></span>
@@ -1069,20 +1219,6 @@
               </h1>
             </div>
 
-            <!-- Crisp Inline Roll Number Login Bar -->
-            <form class="login-bar" id="inlineLoginForm" aria-label="DTU Roll Number login">
-              <div class="login-field">
-                <label for="inlineRollInput">DTU Roll Number</label>
-                <input id="inlineRollInput" type="text" value="26/A02/031" placeholder="26/A02/031" autocomplete="username" required>
-              </div>
-              <div class="login-field">
-                <label for="inlinePassInput">Portal Password</label>
-                <input id="inlinePassInput" type="password" value="dtu@2026" placeholder="Enter password" autocomplete="current-password" required>
-              </div>
-              <button type="submit" class="login-submit-btn" id="inlineLoginBtn">Issue Pass</button>
-              <span class="login-error" id="inlineLoginError" role="alert"></span>
-            </form>
-
             <!-- Interactive DTU Student Registration Pass Card -->
             <article class="student-pass" id="studentPassCard" aria-label="DTU Student Registration Pass">
               <div class="pass-head">
@@ -1123,7 +1259,7 @@
               <div class="pass-foot">
                 <div class="pass-actions">
                   <a href="#s03" class="seg-btn" style="text-decoration:none;">Lock Electives ↓</a>
-                  <button type="button" class="seg-btn" id="passSwitchBtn">Switch Roll No.</button>
+                  <button type="button" class="seg-btn" id="passSwitchBtn">Log Out</button>
                   <button type="button" class="seg-btn" id="passSyncBtn">Sync API</button>
                   <button type="button" class="seg-btn" id="passResetBtn">Reset Locks</button>
                 </div>
@@ -1469,39 +1605,49 @@
     </div>
   </footer>
 
-  <!-- Student Authentication Modal -->
-  <dialog id="loginModal" class="auth-modal" aria-labelledby="loginModalTitle">
-    <div id="loginModalInner">
-      <div class="theme-panel-band">
-        <div class="theme-panel-band-left">
-          <span class="band-folio num">ID</span>
-          <h2 id="loginModalTitle">DTU Student Authentication</h2>
+  <!-- Full-Screen Non-Cancelable Student Authentication Wall -->
+  <section id="authGate" class="auth-wall" aria-labelledby="authGateTitle">
+    <div class="auth-wall-band">
+      <span class="logotype logotype--band">
+        <span class="logotype-brand">DTU</span><span class="logotype-rule"></span><span class="logotype-title">SETU-ZERO</span><span class="logotype-year">Spring 2026</span>
+      </span>
+      <span class="band-folio num">AUTHENTICATION REQUIRED</span>
+    </div>
+
+    <div class="auth-wall-center">
+      <div class="auth-wall-card">
+        <div>
+          <p class="kicker" style="margin-bottom:4px;">Delhi Technological University · Registration Gate</p>
+          <h1 class="h3-sub" id="authGateTitle" style="font-size:24px;">Student Portal Sign In</h1>
+          <p class="fig-text" style="margin-top:6px;">Enter your DTU Roll Number and portal password to unlock your Student Pass and live course registration session.</p>
         </div>
-        <button type="button" class="band-btn" id="loginModalClose">
-          <span>Close</span>
-          <span class="band-close-x" aria-hidden="true"></span>
-        </button>
-      </div>
-      <div class="auth-modal-body">
-        <p class="fig-text">Authenticate with your DTU Roll Number and portal password to issue a fresh Student Registration Pass and load your locked seats from SETU-ZERO.</p>
-        <form class="auth-modal-form" id="modalLoginForm">
+
+        <form class="auth-modal-form" id="gateLoginForm">
           <div class="login-field">
-            <label for="modalRollInput">DTU Roll Number</label>
-            <input id="modalRollInput" type="text" value="26/A02/031" placeholder="e.g. 26/A02/031" required>
+            <label for="gateRollInput">DTU Roll Number</label>
+            <input id="gateRollInput" type="text" placeholder="e.g. 26/A02/031" autocomplete="username" required>
           </div>
           <div class="login-field">
-            <label for="modalPassInput">Password</label>
-            <input id="modalPassInput" type="password" value="dtu@2026" placeholder="Enter password" required>
+            <label for="gatePassInput">Portal Password</label>
+            <input id="gatePassInput" type="password" placeholder="Enter password (e.g. dtu@2026)" autocomplete="current-password" required>
           </div>
-          <span class="login-error" id="modalLoginError" role="alert"></span>
+          <span class="login-error" id="gateLoginError" role="alert"></span>
           <div class="auth-modal-actions">
-            <button type="button" class="seg-btn" id="modalQuickDemoBtn">Use 26/A02/031</button>
-            <button type="submit" class="login-submit-btn">Generate Student Pass</button>
+            <button type="button" class="seg-btn" id="gateFillDemoBtn">Fill Demo (26/A02/031)</button>
+            <button type="submit" class="login-submit-btn" id="gateSubmitBtn">Unlock Portal →</button>
           </div>
         </form>
       </div>
     </div>
-  </dialog>
+
+    <div class="auth-wall-foot">
+      <span class="mono-meta">DTU SETU-ZERO · Atomic Redis Seat Locking Engine</span>
+      <span class="mono-meta">B.Tech Semester 2 · 22-Credit Ceiling</span>
+    </div>
+  </section>
+
+  <!-- Dedicated Clean 1-Page Print Slip -->
+  <section id="officialPrintSlip" aria-hidden="true"></section>
 
   <!-- 7-Theme Control Panel Drawer -->
   <dialog id="themePanel" class="theme-panel" aria-labelledby="themePanelTitle">
