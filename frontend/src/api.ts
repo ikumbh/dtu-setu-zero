@@ -493,6 +493,20 @@ export async function apiDropCourse(rollNumber: string, courseCode: string): Pro
         },
       };
     }
+    if (res.status === 400 && json && typeof json.detail === 'string' && json.detail.includes("not in your locked list")) {
+      localDrop(cleanRoll, courseCode);
+      const refreshed = await apiFetchCourses(cleanRoll);
+      const courses = refreshed.data?.courses || loadLocalCourses(cleanRoll);
+      return {
+        ok: true,
+        mode: 'live',
+        latencyMs,
+        data: {
+          courses,
+          message: `Synced & dropped ${courseCode}.`,
+        },
+      };
+    }
     if (res.status >= 400 && res.status < 500) {
         return {
           ok: false,
