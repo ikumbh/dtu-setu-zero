@@ -17,6 +17,8 @@ export interface Course {
   locked: boolean;
   /** Seat index (0-based) owned by the authenticated student when locked */
   mySeatIndex: number | null;
+  waitlistCount: number;
+  waitlistPosition: number | null;
 }
 
 export interface StudentProfile {
@@ -77,6 +79,8 @@ export const INITIAL_CATALOG: ReadonlyArray<Course> = [
     filled: 120,
     locked: true,
     mySeatIndex: 30,
+    waitlistCount: 0,
+    waitlistPosition: null,
   },
   {
     code: 'AM102',
@@ -92,6 +96,8 @@ export const INITIAL_CATALOG: ReadonlyArray<Course> = [
     filled: 120,
     locked: true,
     mySeatIndex: 30,
+    waitlistCount: 0,
+    waitlistPosition: null,
   },
   {
     code: 'EC102',
@@ -107,6 +113,8 @@ export const INITIAL_CATALOG: ReadonlyArray<Course> = [
     filled: 120,
     locked: true,
     mySeatIndex: 30,
+    waitlistCount: 0,
+    waitlistPosition: null,
   },
   {
     code: 'ME106',
@@ -122,6 +130,8 @@ export const INITIAL_CATALOG: ReadonlyArray<Course> = [
     filled: 120,
     locked: true,
     mySeatIndex: 30,
+    waitlistCount: 0,
+    waitlistPosition: null,
   },
   {
     code: 'CS104',
@@ -137,6 +147,8 @@ export const INITIAL_CATALOG: ReadonlyArray<Course> = [
     filled: 120,
     locked: true,
     mySeatIndex: 30,
+    waitlistCount: 0,
+    waitlistPosition: null,
   },
   {
     code: 'HU102',
@@ -152,6 +164,8 @@ export const INITIAL_CATALOG: ReadonlyArray<Course> = [
     filled: 120,
     locked: true,
     mySeatIndex: 30,
+    waitlistCount: 0,
+    waitlistPosition: null,
   },
 
   // ── 18 OPEN & DEPARTMENTAL ELECTIVES ACROSS SLOTS A, B, C, D, E ───────────
@@ -170,6 +184,8 @@ export const INITIAL_CATALOG: ReadonlyArray<Course> = [
     filled: 35,
     locked: false,
     mySeatIndex: null,
+    waitlistCount: 0,
+    waitlistPosition: null,
   },
   {
     code: 'EC216',
@@ -185,6 +201,8 @@ export const INITIAL_CATALOG: ReadonlyArray<Course> = [
     filled: 21,
     locked: false,
     mySeatIndex: null,
+    waitlistCount: 0,
+    waitlistPosition: null,
   },
   {
     code: 'FEC07',
@@ -200,6 +218,8 @@ export const INITIAL_CATALOG: ReadonlyArray<Course> = [
     filled: 37,
     locked: false,
     mySeatIndex: null,
+    waitlistCount: 0,
+    waitlistPosition: null,
   },
   {
     code: 'FEC36',
@@ -215,6 +235,8 @@ export const INITIAL_CATALOG: ReadonlyArray<Course> = [
     filled: 26,
     locked: false,
     mySeatIndex: null,
+    waitlistCount: 0,
+    waitlistPosition: null,
   },
 
   // SLOT B (4 courses)
@@ -232,6 +254,8 @@ export const INITIAL_CATALOG: ReadonlyArray<Course> = [
     filled: 32,
     locked: false,
     mySeatIndex: null,
+    waitlistCount: 0,
+    waitlistPosition: null,
   },
   {
     code: 'EC220',
@@ -247,6 +271,8 @@ export const INITIAL_CATALOG: ReadonlyArray<Course> = [
     filled: 18,
     locked: false,
     mySeatIndex: null,
+    waitlistCount: 0,
+    waitlistPosition: null,
   },
   {
     code: 'FEC12',
@@ -262,6 +288,8 @@ export const INITIAL_CATALOG: ReadonlyArray<Course> = [
     filled: 29,
     locked: false,
     mySeatIndex: null,
+    waitlistCount: 0,
+    waitlistPosition: null,
   },
   {
     code: 'FEC40',
@@ -277,6 +305,8 @@ export const INITIAL_CATALOG: ReadonlyArray<Course> = [
     filled: 24,
     locked: false,
     mySeatIndex: null,
+    waitlistCount: 0,
+    waitlistPosition: null,
   },
 
   // SLOT C (4 courses)
@@ -294,6 +324,8 @@ export const INITIAL_CATALOG: ReadonlyArray<Course> = [
     filled: 34,
     locked: false,
     mySeatIndex: null,
+    waitlistCount: 0,
+    waitlistPosition: null,
   },
   {
     code: 'HU202',
@@ -309,6 +341,8 @@ export const INITIAL_CATALOG: ReadonlyArray<Course> = [
     filled: 27,
     locked: false,
     mySeatIndex: null,
+    waitlistCount: 0,
+    waitlistPosition: null,
   },
   {
     code: 'FEC18',
@@ -324,6 +358,8 @@ export const INITIAL_CATALOG: ReadonlyArray<Course> = [
     filled: 28,
     locked: false,
     mySeatIndex: null,
+    waitlistCount: 0,
+    waitlistPosition: null,
   },
   {
     code: 'FEC44',
@@ -339,6 +375,8 @@ export const INITIAL_CATALOG: ReadonlyArray<Course> = [
     filled: 19,
     locked: false,
     mySeatIndex: null,
+    waitlistCount: 0,
+    waitlistPosition: null,
   },
 
   // SLOT D (3 courses)
@@ -356,6 +394,8 @@ export const INITIAL_CATALOG: ReadonlyArray<Course> = [
     filled: 38,
     locked: false,
     mySeatIndex: null,
+    waitlistCount: 0,
+    waitlistPosition: null,
   },
   {
     code: 'FEC24',
@@ -371,6 +411,8 @@ export const INITIAL_CATALOG: ReadonlyArray<Course> = [
     filled: 25,
     locked: false,
     mySeatIndex: null,
+    waitlistCount: 0,
+    waitlistPosition: null,
   },
   {
     code: 'MG204',
@@ -386,6 +428,8 @@ export const INITIAL_CATALOG: ReadonlyArray<Course> = [
     filled: 31,
     locked: false,
     mySeatIndex: null,
+    waitlistCount: 0,
+    waitlistPosition: null,
   },
 
   // SLOT E (3 courses)
@@ -403,6 +447,8 @@ export const INITIAL_CATALOG: ReadonlyArray<Course> = [
     filled: 33,
     locked: false,
     mySeatIndex: null,
+    waitlistCount: 0,
+    waitlistPosition: null,
   },
   {
     code: 'FEC32',
@@ -418,6 +464,8 @@ export const INITIAL_CATALOG: ReadonlyArray<Course> = [
     filled: 16,
     locked: false,
     mySeatIndex: null,
+    waitlistCount: 0,
+    waitlistPosition: null,
   },
   {
     code: 'DS201',
@@ -433,6 +481,8 @@ export const INITIAL_CATALOG: ReadonlyArray<Course> = [
     filled: 23,
     locked: false,
     mySeatIndex: null,
+    waitlistCount: 0,
+    waitlistPosition: null,
   },
 ];
 

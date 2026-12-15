@@ -934,6 +934,54 @@
       .rot-num-anchor { opacity: 1 !important; transform: none !important; }
       .matrix-sq { opacity: 1 !important; }
     }
+
+    /* Live Redis Stream Telemetry Feed */
+    .telemetry-panel {
+      margin-top: var(--s-6);
+      border: 1px solid var(--ink);
+      background: var(--paper-raised);
+      padding: var(--s-4);
+    }
+    .telemetry-head {
+      display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between;
+      gap: var(--s-2); padding-bottom: var(--s-3); border-bottom: 1px solid var(--rule);
+    }
+    .telemetry-feed {
+      display: flex; flex-direction: column; max-height: 240px; overflow-y: auto;
+      margin-top: var(--s-2);
+    }
+    .telemetry-row {
+      display: grid;
+      grid-template-columns: 112px 72px minmax(140px, 1fr) 110px 76px;
+      gap: var(--s-3);
+      align-items: center;
+      padding: var(--s-2) 0;
+      border-bottom: 1px solid var(--rule);
+      font-size: var(--t-label);
+    }
+    .telemetry-row:last-child { border-bottom: 0; }
+    .telemetry-badge {
+      font-family: var(--font-mono); font-size: 10px; font-weight: 600;
+      padding: 2px 6px; border: 1px solid var(--ink); text-align: center;
+    }
+    .telemetry-badge.is-reg { background: var(--vermilion); color: var(--on-vermilion); border-color: var(--vermilion); }
+    .telemetry-badge.is-promo { background: var(--violet); color: var(--on-violet); border-color: var(--violet); }
+    .telemetry-badge.is-wait { background: var(--magenta); color: var(--on-magenta); border-color: var(--magenta); }
+    .telemetry-badge.is-drop { background: transparent; color: var(--ink-2); border-color: var(--rule); }
+    .telemetry-title { color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .telemetry-empty { padding: var(--s-3) 0; }
+    @media (max-width: 767px) {
+      .telemetry-row { grid-template-columns: 104px 64px 1fr; }
+      .telemetry-row > :nth-child(4), .telemetry-row > :nth-child(5) { display: none; }
+    }
+
+    @media print {
+      .band, .pager-dropdown, .grid-overlay, .login-bar, .controls-row,
+      .pass-actions, .lock-btn, .fig-table-btn, .colophon, #tt, .telemetry-panel,
+      #s03, #s04, #s05 { display: none !important; }
+      body, .spread { background: #FFFFFF !important; color: #000000 !important; padding: 12px 0 !important; border: 0 !important; }
+      .student-pass, .slot-board-cell { border: 1px solid #000000 !important; break-inside: avoid; }
+    }
   </style>
 </head>
 <body>
@@ -1203,6 +1251,8 @@
                   <button type="button" class="seg-btn" data-type-filter="all" aria-pressed="true">All Types</button>
                   <button type="button" class="seg-btn" data-type-filter="departmental" aria-pressed="false">Departmental</button>
                   <button type="button" class="seg-btn" data-type-filter="open" aria-pressed="false">Open / FEC</button>
+                  <button type="button" class="seg-btn" data-type-filter="clashfree" aria-pressed="false">Clash-Free</button>
+                  <button type="button" class="seg-btn" data-type-filter="available" aria-pressed="false">Open Only</button>
                   <button type="button" class="seg-btn" data-type-filter="locked" aria-pressed="false">Locked Only</button>
                 </div>
                 <button type="button" class="fig-table-btn" id="simulateBurstBtn">Simulate Peer Burst</button>
@@ -1221,6 +1271,18 @@
             </div>
 
             <div class="elective-grid" id="electiveGrid" aria-live="polite"></div>
+
+            <div class="telemetry-panel" aria-label="Live Redis Stream Registration Telemetry">
+              <div class="telemetry-head">
+                <div>
+                  <span class="micro-upper" style="display:block;margin-bottom:2px;">Live Atomic Audit Stream · registration_stream</span>
+                  <h3 class="h3-sub" style="font-size:16px;">Real-time Redis Lua &amp; Waitlist Auto-Promote Telemetry</h3>
+                </div>
+                <span class="mono-meta num" id="redisTelemetryStatus">Connecting to Redis Stream…</span>
+              </div>
+              <div class="telemetry-feed" id="redisTelemetryFeed" aria-live="polite"></div>
+            </div>
+
           </div>
         </div>
       </div>
@@ -1365,6 +1427,8 @@
                     <button type="button" class="seg-btn" data-ledger-filter="electives" aria-pressed="false">Electives (18)</button>
                     <button type="button" class="seg-btn" data-ledger-filter="registered" aria-pressed="false">My Slip</button>
                   </div>
+                  <button type="button" class="fig-table-btn" id="downloadIcsBtn">Export .ics Calendar ↓</button>
+                  <button type="button" class="fig-table-btn" id="printSlipBtn">Print Registration Slip ⎙</button>
                   <button type="button" class="fig-table-btn" id="downloadCsvBtn">Download CSV ↓</button>
                 </div>
               </div>

@@ -712,6 +712,8 @@ export function renderCoreTable(courses: Course[]): void {
 export interface ElectiveGridCallbacks {
   onLock: (courseCode: string) => void;
   onDrop: (courseCode: string) => void;
+  onJoinWaitlist: (courseCode: string) => void;
+  onLeaveWaitlist: (courseCode: string) => void;
 }
 
 export function createElectiveCatalogGrid(
@@ -728,7 +730,7 @@ export function createElectiveCatalogGrid(
   let courses = initialCourses;
   let busyCode: string | null = null;
   let slotFilter: 'ALL' | 'A' | 'B' | 'C' | 'D' | 'E' = 'ALL';
-  let typeFilter: 'all' | 'departmental' | 'open' | 'locked' = 'all';
+  let typeFilter: 'all' | 'departmental' | 'open' | 'locked' | 'clashfree' | 'available' = 'all';
   let searchQuery = '';
 
   function buildSeatMatrixSvg(
@@ -861,6 +863,8 @@ export function createElectiveCatalogGrid(
       if (typeFilter === 'departmental' && c.kind !== 'departmental') return false;
       if (typeFilter === 'open' && c.kind !== 'open') return false;
       if (typeFilter === 'locked' && !c.locked) return false;
+      if (typeFilter === 'clashfree' && !c.locked && lockedBySlot.has(c.slot)) return false;
+      if (typeFilter === 'available' && (c.locked || c.filled >= c.capacity || lockedBySlot.has(c.slot))) return false;
       if (q) {
         const hay = `${c.code} ${c.title} ${c.department} slot ${c.slot} ${c.faculty}`.toLowerCase();
         if (!hay.includes(q)) return false;
@@ -944,15 +948,21 @@ export function createElectiveCatalogGrid(
       let statusLabel = `${seatsLeft} seat${seatsLeft === 1 ? '' : 's'} available`;
       let statusClass = 'course-status-text';
 
+      const isWaitlisted = !course.locked && course.waitlistPosition !== null && course.waitlistPosition > 0;
+      const canJoinWaitlist = isFull && !isClashed && !isCapExceeded && !isWaitlisted;
+
       if (course.locked) {
         statusLabel = `LOCKED · Seat #${(course.mySeatIndex ?? course.filled - 1) + 1} reserved`;
         statusClass = 'course-status-text is-locked';
+      } else if (isWaitlisted) {
+        statusLabel = `WAITLISTED · #${course.waitlistPosition} in queue (${course.waitlistCount} waiting)`;
+        statusClass = 'course-status-text is-urgent';
       } else if (isClashed && clashCourse) {
         statusLabel = `CLASH · Slot ${course.slot} held by ${clashCourse.code}`;
         statusClass = 'course-status-text is-clashed';
       } else if (isFull) {
-        statusLabel = 'FULL · 0 seats remaining';
-        statusClass = 'course-status-text is-clashed';
+        statusLabel = course.waitlistCount > 0 ? `FULL · ${course.waitlistCount} on waitlist` : 'FULL · Waitlist open';
+        statusClass = 'course-status-text is-urgent';
       } else if (isCapExceeded) {
         statusLabel = `CREDIT CAP · ${totalCredits}+${course.credits} > ${MAX_CREDITS} cr`;
         statusClass = 'course-status-text is-clashed';
@@ -963,25 +973,27 @@ export function createElectiveCatalogGrid(
 
       const actionBtn = el('button', {
         type: 'button',
-        class: `lock-btn ${course.locked ? 'lock-btn--drop' : 'lock-btn--lock'}`,
-        disabled: isBusy || (!course.locked && (isClashed || isFull || isCapExceeded)),
+        class: `lock-btn ${course.locked || isWaitlisted ? 'lock-btn--drop' : 'lock-btn--lock'}`,
+        disabled: isBusy || (!course.locked && !isWaitlisted && !canJoinWaitlist && (isClashed || isFull || isCapExceeded)),
         text: isBusy
-          ? course.locked
-            ? 'DROPPING…'
-            : 'LOCKING…'
+          ? 'SYNCING…'
           : course.locked
             ? 'DROP'
-            : isClashed
-              ? `SLOT ${course.slot} CLASH`
-              : isFull
-                ? 'SECTION FULL'
-                : isCapExceeded
-                  ? 'MAX 22 CR'
-                  : 'LOCK SEAT',
+            : isWaitlisted
+              ? 'LEAVE WAITLIST'
+              : canJoinWaitlist
+                ? 'JOIN WAITLIST'
+                : isClashed
+                  ? `SLOT ${course.slot} CLASH`
+                  : isCapExceeded
+                    ? 'MAX 22 CR'
+                    : 'LOCK SEAT',
       });
 
       actionBtn.addEventListener('click', () => {
         if (course.locked) callbacks.onDrop(course.code);
+        else if (isWaitlisted) callbacks.onLeaveWaitlist(course.code);
+        else if (canJoinWaitlist) callbacks.onJoinWaitlist(course.code);
         else callbacks.onLock(course.code);
       });
 
@@ -1656,6 +1668,59 @@ export function createOccupancyHeatmap(
       capApi.refreshTable();
     },
   };
+}
+
+
+export function downloadScheduleIcs(courses: Course[], rollNumber: string): void {
+  const locked = courses.filter((c) => c.locked);
+  const slotTimes: Record<string, { byday: string; dtstart: string; dtend: string }> = {
+    A: { byday: 'MO,WE', dtstart: '20260112T090000', dtend: '20260112T103000' },
+    B: { byday: 'MO,WE', dtstart: '20260112T110000', dtend: '20260112T123000' },
+    C: { byday: 'TU,TH', dtstart: '20260113T090000', dtend: '20260113T103000' },
+    D: { byday: 'TU,TH', dtstart: '20260113T110000', dtend: '20260113T123000' },
+    E: { byday: 'FR', dtstart: '20260116T140000', dtend: '20260116T170000' },
+  };
+  const coreTimes: Record<string, { byday: string; dtstart: string; dtend: string }> = {
+    CO102: { byday: 'MO,WE,FR', dtstart: '20260112T080000', dtend: '20260112T090000' },
+    AM102: { byday: 'MO,TU,TH', dtstart: '20260112T130000', dtend: '20260112T140000' },
+    EC102: { byday: 'TU,TH', dtstart: '20260113T140000', dtend: '20260113T153000' },
+    ME106: { byday: 'WE', dtstart: '20260114T140000', dtend: '20260114T160000' },
+    CS104: { byday: 'FR', dtstart: '20260116T100000', dtend: '20260116T120000' },
+    HU102: { byday: 'TH', dtstart: '20260115T160000', dtend: '20260115T170000' },
+  };
+  const lines = [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//DTU SETU-ZERO//Spring 2026 Timetable//EN',
+    'CALSCALE:GREGORIAN',
+  ];
+  const stamp = new Date().toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
+  locked.forEach((c) => {
+    const timing = c.kind === 'core' ? coreTimes[c.code] : slotTimes[c.slot];
+    if (!timing) return;
+    lines.push(
+      'BEGIN:VEVENT',
+      `UID:${c.code}-${rollNumber.replace(/[^A-Z0-9]/gi, '')}@dtu-setu-zero`,
+      `DTSTAMP:${stamp}`,
+      `DTSTART;TZID=Asia/Kolkata:${timing.dtstart}`,
+      `DTEND;TZID=Asia/Kolkata:${timing.dtend}`,
+      `RRULE:FREQ=WEEKLY;BYDAY=${timing.byday};COUNT=16`,
+      `SUMMARY:${c.code} - ${c.title} (${c.credits} cr)`,
+      `LOCATION:${c.room}, Delhi Technological University`,
+      `DESCRIPTION:Faculty: ${c.faculty} | Slot: ${c.slot} | Roll: ${rollNumber}`,
+      'END:VEVENT'
+    );
+  });
+  lines.push('END:VCALENDAR');
+  const blob = new Blob([lines.join('\r\n')], { type: 'text/calendar;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `DTU_Timetable_${rollNumber.replace(/[^A-Z0-9]/gi, '_')}.ics`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
 }
 
 // ── 6. WEEKLY SLOT TIMETABLE + 24-COURSE LEDGER & CSV EXPORT ────────────────

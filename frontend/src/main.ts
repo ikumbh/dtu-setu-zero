@@ -2,11 +2,15 @@ import {
   API_BASE_URL,
   USE_MOCK_API,
   apiDropCourse,
+  apiFetchActivity,
   apiFetchCourses,
+  apiJoinWaitlist,
+  apiLeaveWaitlist,
   apiLogin,
   apiRegisterCourse,
   apiResetRegistrations,
   simulateConcurrencyBurst,
+  type ActivityEvent,
   type BackendMode,
 } from './api';
 import {
@@ -26,6 +30,7 @@ import {
   createScheduleLedger,
   createSeatWaffle,
   createSlotDemandBars,
+  downloadScheduleIcs,
   el,
   fmt,
   renderCoreTable,
@@ -520,6 +525,8 @@ async function boot(): Promise<void> {
   const electiveGrid = createElectiveCatalogGrid(courses, tooltip, {
     onLock: (code) => void handleLockSeat(code),
     onDrop: (code) => void handleDropSeat(code),
+    onJoinWaitlist: (code) => void handleJoinWaitlist(code),
+    onLeaveWaitlist: (code) => void handleLeaveWaitlist(code),
   });
 
   const demandBars = createSlotDemandBars(courses, tooltip);
@@ -631,6 +638,7 @@ async function boot(): Promise<void> {
     if (res.ok && res.data) {
       courses = res.data.courses;
       syncAllViews();
+      void refreshTelemetry();
       showToast(`${res.data.message} (${fmt(lastLatencyMs, 1)} ms)`, 'ok');
     } else {
       syncAllViews();
@@ -651,10 +659,96 @@ async function boot(): Promise<void> {
     if (res.ok && res.data) {
       courses = res.data.courses;
       syncAllViews();
+      void refreshTelemetry();
       showToast(`${res.data.message} (${fmt(lastLatencyMs, 1)} ms)`, 'ok');
     } else {
       syncAllViews();
       showToast(res.error || `Could not drop ${courseCode}.`, 'err');
+    }
+  }
+
+
+  const telemetryFeed = document.getElementById('redisTelemetryFeed');
+  const telemetryStatus = document.getElementById('redisTelemetryStatus');
+
+  function formatRelativeTime(tsSeconds: number): string {
+    if (!tsSeconds) return 'just now';
+    const diff = Math.max(0, Math.round(Date.now() / 1000 - tsSeconds));
+    if (diff < 5) return 'just now';
+    if (diff < 60) return `${diff}s ago`;
+    if (diff < 3600) return `${Math.floor(diff / 60)}m ago`;
+    return `${Math.floor(diff / 3600)}h ago`;
+  }
+
+  async function refreshTelemetry(): Promise<void> {
+    if (!telemetryFeed) return;
+    const events: ActivityEvent[] = await apiFetchActivity(14);
+    if (telemetryStatus) {
+      telemetryStatus.textContent = events.length > 0
+        ? `Redis XREVRANGE · ${events.length} recent stream events`
+        : 'Redis Stream ready · Lock or drop a seat to emit XADD events';
+    }
+    telemetryFeed.innerHTML = '';
+    if (events.length === 0) {
+      telemetryFeed.appendChild(
+        el('div', { class: 'telemetry-empty mono-meta', text: 'No atomic stream entries yet. Click LOCK SEAT or Simulate Peer Burst to generate live Redis Stream telemetry.' })
+      );
+      return;
+    }
+    events.forEach((ev) => {
+      const badgeTone =
+        ev.action === 'REGISTER' ? 'is-reg' :
+        ev.action === 'AUTO_PROMOTE' ? 'is-promo' :
+        ev.action === 'WAITLIST_JOIN' ? 'is-wait' : 'is-drop';
+      telemetryFeed.appendChild(
+        el('div', { class: 'telemetry-row' }, [
+          el('span', { class: `telemetry-badge ${badgeTone} num`, text: ev.action }),
+          el('strong', { class: 'mono-meta', style: 'color:var(--ink);', text: ev.courseId }),
+          el('span', { class: 'telemetry-title', text: `${ev.courseTitle}${ev.slot ? ` (${ev.slot})` : ''}` }),
+          el('span', { class: 'mono-meta', text: ev.rollMasked }),
+          el('span', { class: 'mono-meta num', text: formatRelativeTime(ev.ts) }),
+        ])
+      );
+    });
+  }
+
+  async function handleJoinWaitlist(courseCode: string): Promise<void> {
+    if (busyCourseCode) return;
+    busyCourseCode = courseCode;
+    electiveGrid.update(courses, busyCourseCode);
+    const res = await apiJoinWaitlist(student.rollNumber, courseCode);
+    busyCourseCode = null;
+    lastLatencyMs = res.latencyMs;
+    backendMode = res.mode;
+    if (res.ok && res.data) {
+      courses = res.data.courses;
+      syncAllViews();
+      void refreshTelemetry();
+      void refreshTelemetry();
+      showToast(`${res.data.message} (${fmt(lastLatencyMs, 1)} ms)`, 'ok');
+    } else {
+      syncAllViews();
+      showToast(res.error || `Could not join waitlist for ${courseCode}.`, 'err');
+    }
+  }
+
+  async function handleLeaveWaitlist(courseCode: string): Promise<void> {
+    if (busyCourseCode) return;
+    busyCourseCode = courseCode;
+    electiveGrid.update(courses, busyCourseCode);
+    const res = await apiLeaveWaitlist(student.rollNumber, courseCode);
+    busyCourseCode = null;
+    lastLatencyMs = res.latencyMs;
+    backendMode = res.mode;
+    if (res.ok && res.data) {
+      courses = res.data.courses;
+      syncAllViews();
+      void refreshTelemetry();
+      void refreshTelemetry();
+      showToast(`${res.data.message} (${fmt(lastLatencyMs, 1)} ms)`, 'ok');
+    } else {
+      syncAllViews();
+      showToast(res.error || `Could not leave waitlist for ${courseCode}.`, 'err');
     }
   }
 
@@ -731,7 +825,17 @@ async function boot(): Promise<void> {
 
   document.getElementById('passResetBtn')?.addEventListener('click', () => void handleResetAll());
   document.getElementById('resetLocksBtn')?.addEventListener('click', () => void handleResetAll());
-  document.getElementById('passSyncBtn')?.addEventListener('click', () => void handleRefreshSync());
+  document.getElementById('passSyncBtn')?.addEventListener('click', () => {
+    void handleRefreshSync();
+    void refreshTelemetry();
+  });
+  document.getElementById('downloadIcsBtn')?.addEventListener('click', () => {
+    downloadScheduleIcs(courses, student.rollNumber);
+    showToast(`Exported Spring 2026 .ics calendar for ${student.rollNumber}.`, 'ok');
+  });
+  document.getElementById('printSlipBtn')?.addEventListener('click', () => {
+    window.print();
+  });
 
   document.getElementById('simulateBurstBtn')?.addEventListener('click', () => {
     const burst = simulateConcurrencyBurst(student.rollNumber);
@@ -839,6 +943,8 @@ async function boot(): Promise<void> {
     courses = bootFetch.data.courses;
   }
   syncAllViews();
+  void refreshTelemetry();
+  window.setInterval(() => void refreshTelemetry(), 6000);
   openLoginModal();
 }
 

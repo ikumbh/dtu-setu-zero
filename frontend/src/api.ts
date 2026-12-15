@@ -239,6 +239,8 @@ interface RawRemoteCourse {
   registered?: boolean;
   isEnrolled?: boolean;
   isLocked?: boolean;
+  waitlistCount?: number;
+  waitlistPosition?: number | null;
 }
 
 /**
@@ -306,6 +308,8 @@ function mergeRemoteCourses(payload: unknown, fallbackCourses: Course[]): Course
       filled: Math.min(capacity, Math.max(0, filled)),
       locked,
       mySeatIndex: locked ? Math.max(0, Math.min(capacity - 1, filled - 1)) : null,
+      waitlistCount: typeof remote.waitlistCount === 'number' ? remote.waitlistCount : course.waitlistCount,
+      waitlistPosition: typeof remote.waitlistPosition === 'number' ? remote.waitlistPosition : null,
     };
   });
 }
@@ -475,25 +479,13 @@ export async function apiDropCourse(rollNumber: string, courseCode: string): Pro
           latencyMs,
           data: {
             courses,
-            message: (json && typeof json.message === 'string' && json.message) || `Dropped ${courseCode}.`,
+            message: (json && typeof json.promotedRoll === 'string' && json.promotedRoll)
+              ? `Dropped ${courseCode} · Auto-promoted ${json.promotedRoll} from waitlist!`
+              : (json && typeof json.message === 'string' && json.message) || `Dropped ${courseCode}.`,
           },
         };
       }
       if (res.status === 400 && json && typeof json.detail === 'string' && json.detail.includes("not in your locked list")) {
-      localDrop(cleanRoll, courseCode);
-      const refreshed = await apiFetchCourses(cleanRoll);
-      const courses = refreshed.data?.courses || loadLocalCourses(cleanRoll);
-      return {
-        ok: true,
-        mode: 'live',
-        latencyMs,
-        data: {
-          courses,
-          message: `Synced & dropped ${courseCode}.`,
-        },
-      };
-    }
-    if (res.status === 400 && json && typeof json.detail === 'string' && json.detail.includes("not in your locked list")) {
       localDrop(cleanRoll, courseCode);
       const refreshed = await apiFetchCourses(cleanRoll);
       const courses = refreshed.data?.courses || loadLocalCourses(cleanRoll);
@@ -556,4 +548,111 @@ export async function apiResetRegistrations(rollNumber: string): Promise<ApiResu
   }
 
   return localReset(cleanRoll);
+}
+
+
+export interface ActivityEvent {
+  id: string;
+  action: 'REGISTER' | 'DROP' | 'WAITLIST_JOIN' | 'AUTO_PROMOTE' | string;
+  rollMasked: string;
+  courseId: string;
+  courseTitle: string;
+  slot: string;
+  ts: number;
+}
+
+export async function apiJoinWaitlist(rollNumber: string, courseCode: string): Promise<ApiResult<MutationResponse>> {
+  const cleanRoll = (rollNumber || '26/A02/031').trim().toUpperCase();
+  if (!USE_MOCK_API) {
+    try {
+      const { res, elapsedMs } = await fetchWithTimeout(`${API_BASE_URL}/api/waitlist`, {
+        method: 'POST',
+        body: JSON.stringify({ rollNumber: cleanRoll, courseId: courseCode }),
+      });
+      const json = (await res.json().catch(() => null)) as Record<string, unknown> | null;
+      const latencyMs = extractLatency(json, elapsedMs);
+      if (res.ok) {
+        const refreshed = await apiFetchCourses(cleanRoll);
+        const courses = refreshed.data?.courses || loadLocalCourses(cleanRoll);
+        const pos = json && typeof json.waitlistPosition === 'number' ? json.waitlistPosition : 1;
+        return {
+          ok: true,
+          mode: 'live',
+          latencyMs,
+          data: { courses, message: `Joined waitlist for ${courseCode} at position #${pos}.` },
+        };
+      }
+      if (res.status >= 400 && res.status < 500) {
+        return {
+          ok: false,
+          mode: 'live',
+          latencyMs,
+          error: (json && typeof json.detail === 'string' && json.detail) || `Could not join waitlist for ${courseCode}.`,
+        };
+      }
+    } catch {
+      // Offline fallback
+    }
+  }
+  const courses = loadLocalCourses(cleanRoll);
+  const target = courses.find((c) => c.code === courseCode);
+  if (!target) return { ok: false, mode: 'fallback', latencyMs: 1.2, error: 'Course not found.' };
+  target.waitlistCount = (target.waitlistCount || 0) + 1;
+  target.waitlistPosition = target.waitlistCount;
+  saveLocalCourses(cleanRoll, courses);
+  return {
+    ok: true,
+    mode: 'fallback',
+    latencyMs: simulatedRedisLatencyMs(1.4, 1.5),
+    data: { courses, message: `Joined waitlist for ${courseCode} at position #${target.waitlistPosition}.` },
+  };
+}
+
+export async function apiLeaveWaitlist(rollNumber: string, courseCode: string): Promise<ApiResult<MutationResponse>> {
+  const cleanRoll = (rollNumber || '26/A02/031').trim().toUpperCase();
+  if (!USE_MOCK_API) {
+    try {
+      const { res, elapsedMs } = await fetchWithTimeout(
+        `${API_BASE_URL}/api/waitlist?rollNumber=${encodeURIComponent(cleanRoll)}&courseId=${encodeURIComponent(courseCode)}`,
+        { method: 'DELETE' }
+      );
+      if (res.ok) {
+        const refreshed = await apiFetchCourses(cleanRoll);
+        const courses = refreshed.data?.courses || loadLocalCourses(cleanRoll);
+        return {
+          ok: true,
+          mode: 'live',
+          latencyMs: elapsedMs,
+          data: { courses, message: `Left waitlist for ${courseCode}.` },
+        };
+      }
+    } catch {
+      // Offline fallback
+    }
+  }
+  const courses = loadLocalCourses(cleanRoll);
+  const target = courses.find((c) => c.code === courseCode);
+  if (target) {
+    target.waitlistCount = Math.max(0, (target.waitlistCount || 1) - 1);
+    target.waitlistPosition = null;
+    saveLocalCourses(cleanRoll, courses);
+  }
+  return {
+    ok: true,
+    mode: 'fallback',
+    latencyMs: simulatedRedisLatencyMs(1.2, 1.2),
+    data: { courses, message: `Left waitlist for ${courseCode}.` },
+  };
+}
+
+export async function apiFetchActivity(limit = 16): Promise<ActivityEvent[]> {
+  if (USE_MOCK_API) return [];
+  try {
+    const { res } = await fetchWithTimeout(`${API_BASE_URL}/api/activity?limit=${limit}`, { method: 'GET' });
+    if (!res.ok) return [];
+    const json = (await res.json().catch(() => null)) as { events?: ActivityEvent[] } | null;
+    return Array.isArray(json?.events) ? json!.events : [];
+  } catch {
+    return [];
+  }
 }
